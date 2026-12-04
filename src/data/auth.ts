@@ -27,11 +27,15 @@ export function hasPendingWrites(): Promise<boolean> {
   ]);
 }
 
-/** Signs out and removes the offline copy, so the next account on this phone sees nothing. */
+/**
+ * Removes the offline copy, then signs out, so the next account on this phone sees nothing. The destructive local
+ * steps come first: if they fail, the person is still signed in, sees the error and can retry, instead of being
+ * signed out with the previous account's data still cached on the phone.
+ */
 export async function wipe(): Promise<void> {
-  await GoogleSignin.signOut();
-  await firebaseSignOut(getAuth());
   const db = getFirestore();
   await terminate(db);
   await clearIndexedDbPersistence(db);
+  await GoogleSignin.signOut();
+  await firebaseSignOut(getAuth());
 }
