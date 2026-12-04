@@ -203,6 +203,16 @@ export function deleteTransferWrites(half: Entry, s: SpacePath, partnerSpace: Sp
   return [{ op: 'delete', path: entryDoc(s, half.id) }, { op: 'delete', path: entryDoc(partnerSpace, partnerId) }];
 }
 
+/** Deletes an entry from `current`; a transfer takes its partner along, from `other` when it crossed spaces. */
+export function deleteEntryWrites(entry: Entry, current: SpacePath, other: SpacePath): Write[] {
+  if (!entry.transferId) return [{ op: 'delete', path: entryDoc(current, entry.id) }];
+  const ids = transferIds(entry.transferId);
+  const partnerId = entry.id === ids.out ? ids.in : ids.out;
+  // Only a cross-space half names the other side (see transferWrites).
+  const cross = entry.fromName !== undefined || entry.toName !== undefined;
+  return deleteTransferWrites(entry, current, cross ? other : current, partnerId);
+}
+
 export function correctionWrites(s: SpacePath, id: string, pocketId: string, current: number, real: number, uid: string, now: number): Write[] {
   const difference = real - current;
   if (difference === 0) return [];

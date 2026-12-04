@@ -1,5 +1,5 @@
 import {
-  correctionWrites, deleteTransferWrites, incomeWrites, moveWithCategoryWrites, newExpense, newPocketWrites, transferWrites,
+  correctionWrites, deleteEntryWrites, deleteTransferWrites, incomeWrites, moveWithCategoryWrites, newExpense, newPocketWrites, transferWrites,
 } from '../documents';
 import type { Entry } from '../pockets';
 import type { Expense } from '../types';
@@ -65,4 +65,17 @@ test('an expense remembers its pocket, and drops it when it moves to the other s
   const e: Expense = { ...newExpense({ ...input, pocketId: 'p1' }, 'u', 1), id: 'e1', visibility: 'shared', pending: false };
   const ws = moveWithCategoryWrites(e, 'private', 'f1', 'u', 2, [], [{ id: 'food', name: 'Food', archived: false }]);
   expect(ws.find((w) => w.path === 'users/u/privateExpenses/e1')?.data).toMatchObject({ pocketId: null });
+});
+
+test('deleting an entry: plain alone, a transfer with its partner in the right space', () => {
+  const e = (o: Partial<Entry>): Entry => ({ id: 'x', kind: 'income', pocketId: 'p', amountCents: 1, date: '2027-02-01', note: '', createdBy: 'u', createdAt: 1, pending: false, ...o });
+  expect(deleteEntryWrites(e({ id: 'n1' }), family, personal)).toEqual([{ op: 'delete', path: 'families/f1/entries/n1' }]);
+  // Same space: both halves here.
+  expect(deleteEntryWrites(e({ id: 't1_in', kind: 'transferIn', transferId: 't1' }), family, personal)).toEqual([
+    { op: 'delete', path: 'families/f1/entries/t1_in' }, { op: 'delete', path: 'families/f1/entries/t1_out' },
+  ]);
+  // Cross space: the half names the other side, so its partner is in the other space.
+  expect(deleteEntryWrites(e({ id: 't2_out', kind: 'transferOut', transferId: 't2', toName: 'Ann' }), personal, family)).toEqual([
+    { op: 'delete', path: 'users/u/entries/t2_out' }, { op: 'delete', path: 'families/f1/entries/t2_in' },
+  ]);
 });
