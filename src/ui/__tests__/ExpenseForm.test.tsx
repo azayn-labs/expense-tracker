@@ -44,7 +44,7 @@ test('saves with today, the last used category and shared as defaults', async ()
   await fireEvent.press(save());
   expect(onSave).toHaveBeenCalledWith({
     amountCents: 1250, date: '2027-02-10', categoryId: 'travel', note: '', paidBy: 'me', visibility: 'shared', pocketId: null,
-  });
+  }, undefined);
 });
 
 test('the Refund chip negates the amount and shows it as negative', async () => {
@@ -204,4 +204,39 @@ test('an archived pocket already on the expense still shows', async () => {
 test('without pockets there is no Pocket row', async () => {
   await renderThemed(<ExpenseForm {...base} pockets={[]} onSave={jest.fn()} />);
   expect(screen.queryByText('Pocket')).toBeNull();
+});
+
+test('Repeat is off by default; Monthly follows the date and asks fixed or variable', async () => {
+  const onSave = jest.fn();
+  await renderThemed(<ExpenseForm {...base} onSave={onSave} />);
+  expect(screen.getByRole('button', { name: 'Off' })).toBeSelected();
+  expect(screen.queryByRole('button', { name: 'Same amount, book it automatically' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Monthly on the 10th' }));
+  expect(screen.getByRole('button', { name: 'Same amount, book it automatically' })).toBeSelected();
+  await fireEvent.press(screen.getByRole('button', { name: 'Earlier date' }));
+  expect(screen.getByRole('button', { name: 'Monthly on the 9th' })).toBeSelected();
+  await fireEvent.press(screen.getByRole('button', { name: 'Ask me to confirm the amount' }));
+  await fireEvent.changeText(amount(), '20');
+  await fireEvent.press(save());
+  expect(onSave.mock.calls[0][1]).toEqual({ every: 'month', mode: 'variable' });
+});
+
+test('without Repeat the second argument is undefined', async () => {
+  const onSave = jest.fn();
+  await renderThemed(<ExpenseForm {...base} onSave={onSave} />);
+  await fireEvent.changeText(amount(), '20');
+  await fireEvent.press(save());
+  expect(onSave.mock.calls[0][1]).toBeUndefined();
+});
+
+test('Repeat is hidden for a refund, for someone else\'s expense and for one a rule booked', async () => {
+  await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Refund' }));
+  expect(screen.queryByText('Repeat')).toBeNull();
+  screen.unmount();
+  await renderThemed(<ExpenseForm {...base} initial={{ ...mine('shared'), createdBy: 'ana' }} onSave={jest.fn()} />);
+  expect(screen.queryByText('Repeat')).toBeNull();
+  screen.unmount();
+  await renderThemed(<ExpenseForm {...base} initial={{ ...mine('shared'), id: 'r1_2027-02-01' }} onSave={jest.fn()} />);
+  expect(screen.queryByText('Repeat')).toBeNull();
 });

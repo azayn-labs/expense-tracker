@@ -17,16 +17,24 @@ import { Text } from '../../src/ui/Text';
 import { column } from '../../src/ui/theme';
 import { makeStyles, useTheme } from '../../src/ui/ThemeProvider';
 import { useUndoOffer } from '../../src/ui/undo';
+import { DueList } from '../../src/ui/DueList';
+import { useEffect } from 'react';
 
 export default function Expenses() {
   const styles = useStyles();
   const { colors, action } = useTheme();
   const barSpace = useTabBarSpace();
-  const { uid, expenses, error, dismissError, restore } = useSession();
+  const { uid, expenses, error, dismissError, restore, due, confirmDue, skipDue, bookedNotice, dismissBookedNotice } = useSession();
   const { space } = useSpace();
   const ready = useSpaceReady();
   const visible = expenses.filter((e) => e.deletedAt === null);
   const { expense: undoable, dismiss: dismissUndo } = useUndoOffer(expenses);
+  // The "booked N recurring payments" notice goes away by itself, like the undo bar.
+  useEffect(() => {
+    if (!bookedNotice) return;
+    const timer = setTimeout(dismissBookedNotice, 8000);
+    return () => clearTimeout(timer);
+  }, [bookedNotice, dismissBookedNotice]);
 
   return (
     <Screen title="Expenses" spaces>
@@ -41,10 +49,16 @@ export default function Expenses() {
         data={visible}
         keyExtractor={(e) => `${e.visibility}/${e.id}`}
         contentContainerStyle={[styles.list, { paddingBottom: barSpace + 100 }]}
-        ListHeaderComponent={<MonthTotal expenses={expenses} space={space} uid={uid} today={todayLocal(new Date())} />}
+        ListHeaderComponent={<>
+          {due.length > 0 && <DueList items={due} onConfirm={confirmDue} onSkip={skipDue} />}
+          <MonthTotal expenses={expenses} space={space} uid={uid} today={todayLocal(new Date())} />
+        </>}
         ListFooterComponent={
           <View style={styles.footer}>
-            <SettingsGroup items={[{ key: 'deleted', icon: 'time-outline', title: 'Recently deleted', onPress: () => router.push('/deleted') }]} />
+            <SettingsGroup items={[
+              { key: 'recurring', icon: 'repeat-outline', title: 'Recurring', onPress: () => router.push('/recurring') },
+              { key: 'deleted', icon: 'time-outline', title: 'Recently deleted', onPress: () => router.push('/deleted') },
+            ]} />
           </View>
         }
         ListEmptyComponent={<Text style={styles.empty}>No expenses yet. Tap + to add one.</Text>}
@@ -52,6 +66,13 @@ export default function Expenses() {
           <ExpenseRow expense={item} onPress={() => router.push({ pathname: '/expense/[id]', params: { id: item.id } })} />
         )}
       />
+      )}
+      {bookedNotice && !undoable && (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Booked ${bookedNotice} recurring payments. Dismiss`}
+          style={[styles.undo, { bottom: barSpace + 28 }]} onPress={dismissBookedNotice}>
+          <Ionicons name="repeat-outline" size={18} color={colors.primary} />
+          <Text style={styles.undoText}>Booked {bookedNotice} recurring payment{bookedNotice === 1 ? '' : 's'}</Text>
+        </Pressable>
       )}
       {undoable && (
         <Pressable
