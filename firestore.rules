@@ -54,17 +54,43 @@ service cloud.firestore {
         && getAfter(userPath(uid)).data.familyId == fid;
     }
 
+    // A user record holds familyId (the family they are in or were removed from) and personalSpace (always true once
+    // set). Founding or joining a family keeps today's conditions; starting a personal space needs a founder address
+    // or an invite for the verified email, or an existing record (someone who is or was in a family).
+    function mayStartPersonal() {
+      return (verified() && (myEmail() in founders() || exists(invitePath(myEmail())))) || resource != null;
+    }
+    function movesToFamily(fid, before) {
+      return fid is string && isActiveAfter(fid)
+        && (!('familyId' in before)
+          || !exists(memberPath(before.familyId, request.auth.uid))
+          || get(memberPath(before.familyId, request.auth.uid)).data.active == false);
+    }
+    function validUserRecord() {
+      let d = request.resource.data;
+      let before = resource == null ? {} : resource.data;
+      return d.keys().hasOnly(['familyId', 'personalSpace'])
+        && (!('personalSpace' in d) || d.personalSpace == true)
+        && (!('personalSpace' in before) || 'personalSpace' in d)
+        && (!('familyId' in before) || 'familyId' in d)
+        && (!('familyId' in d) || ('familyId' in before && before.familyId == d.familyId) || movesToFamily(d.familyId, before))
+        && (!('personalSpace' in d) || 'personalSpace' in before || mayStartPersonal());
+    }
+
     match /users/{uid} {
       allow get: if isSelf(uid);
-      // One family at a time: leaving the old one means being removed from it.
-      allow create, update: if isSelf(uid)
-        && request.resource.data.keys().hasOnly(['familyId'])
-        && request.resource.data.familyId is string
-        && isActiveAfter(request.resource.data.familyId)
-        && (resource == null
-          || resource.data.familyId == request.resource.data.familyId
-          || !exists(memberPath(resource.data.familyId, uid))
-          || get(memberPath(resource.data.familyId, uid)).data.active == false);
+      allow create, update: if isSelf(uid) && validUserRecord();
+
+      // The personal space's own categories: only their owner, and only once the personal space exists.
+      match /categories/{id} {
+        allow read: if isSelf(uid);
+        allow create, update: if isSelf(uid)
+          && getAfter(userPath(uid)).data.get('personalSpace', false) == true
+          && request.resource.data.keys().hasOnly(['name', 'archived'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+          && request.resource.data.archived is bool;
+      }
 
       match /privateExpenses/{id} {
         allow read, delete: if isSelf(uid);
