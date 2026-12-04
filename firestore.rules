@@ -4,6 +4,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Who may start a new family. People they invite do not need to be listed.
+    function founders() { return ['admin@azayn.com', 'owner@example.com', 'member@example.com']; }
+
     function signedIn() { return request.auth != null; }
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
     function myEmail() { return request.auth.token.email.lower(); }
@@ -44,7 +47,8 @@ service cloud.firestore {
         && getAfter(userPath(uid)).data.familyId == fid;
     }
     function foundsFamily(fid, uid) {
-      return isSelf(uid) && !exists(familyPath(fid))
+      return isSelf(uid) && verified() && myEmail() in founders()
+        && !exists(familyPath(fid))
         && getAfter(familyPath(fid)).data.ownerUid == uid
         && validMember(request.resource.data)
         && getAfter(userPath(uid)).data.familyId == fid;

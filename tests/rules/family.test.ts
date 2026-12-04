@@ -122,3 +122,16 @@ test('unauthenticated users get nothing', async () => {
   const db = env.unauthenticatedContext().firestore() as unknown as ReturnType<typeof as>;
   await assertFails(getDoc(doc(db, familyDoc('f1'))));
 });
+
+test('only approved, verified addresses can found a family', async () => {
+  const mal = { uid: 'mal', name: 'Mal', email: 'mal@x.test' };
+  await assertFails(apply(as(mal), createFamilyWrites('f9', 'Nope', mal)));
+  await assertFails(apply(as(OWNER, { email_verified: false }), createFamilyWrites('f1', 'Home', OWNER)));
+});
+
+test('an address that cannot found a family can still be invited into one', async () => {
+  const mal = { uid: 'mal', name: 'Mal', email: 'mal@x.test' };
+  await apply(as(OWNER), createFamilyWrites('f1', 'Home', OWNER));
+  await apply(as(OWNER), inviteWrites(mal.email, 'f1', OWNER.uid));
+  await assertSucceeds(apply(as(mal), acceptInviteWrites('f1', mal)));
+});

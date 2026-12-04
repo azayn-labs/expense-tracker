@@ -8,13 +8,21 @@ export const ANA = { uid: 'ana', name: 'Ana', email: 'ana@x.test' };
 export const EVE = { uid: 'eve', name: 'Eve', email: 'eve@x.test' };
 type User = typeof OWNER;
 
+// The deployed list of founders is replaced with the test users.
+function testRules(): string {
+  const rules = readFileSync('firestore.rules', 'utf8');
+  const list = /function founders\(\) \{ return \[[^\]]*\]; \}/;
+  if (!list.test(rules)) throw new Error('founders() list not found in firestore.rules');
+  return rules.replace(list, `function founders() { return ${JSON.stringify([OWNER.email, ANA.email, EVE.email])}; }`);
+}
+
 export let env: RulesTestEnvironment;
 
 export function useEnv() {
   beforeAll(async () => {
     env = await initializeTestEnvironment({
       projectId: 'demo-azayn',
-      firestore: { rules: readFileSync('firestore.rules', 'utf8') },
+      firestore: { rules: testRules() },
     });
   });
   beforeEach(() => env.clearFirestore());

@@ -36,6 +36,7 @@ Items marked (my call) are decisions you haven't made. Change any of them.
 
 ### Family and access
 - Google sign-in. One family per person (my call).
+- Only addresses listed in `founders()` in `firestore.rules` can create a family; invited people need no listing. (Approved 2026-12-04.)
 - The creator is owner and invites by email; only that verified email can accept. The owner removes members. Removed members lose access; their shared history stays.
 - Any member manages categories and family budgets (my call).
 - Only the person who created a shared expense can edit or delete it (my call).
@@ -64,7 +65,7 @@ families/{fid}/settlements/{id}
 Sign-in, invites, add/edit/delete, shared or private, categories, offline sync, CSV export (shared plus your own private).
 Monthly report: shared total by category and by payer, compared with last month; your private total shown only to you. Others' private spending is excluded from everything.
 
-### Stage 2: savings pockets (added 2026-12-04, awaiting approval)
+### Stage 2: savings pockets (added and approved 2026-12-04)
 Built right after stage 1, before budgets. The later headings "Stage 2: budgets" and "Stage 3: who owes whom" become stages 3 and 4.
 
 Decided by you:
