@@ -8,7 +8,7 @@ import { ANA, EVE, OWNER, apply, as, env, seedFamily, useEnv } from './helpers';
 
 useEnv();
 
-const readsFamily = (db: ReturnType<typeof as>) => [
+const readsFamily = (db: ReturnType<typeof as>): (() => Promise<unknown>)[] => [
   () => getDoc(doc(db, familyDoc('f1'))),
   () => getDoc(doc(db, memberDoc('f1', OWNER.uid))),
   () => getDocs(collection(db, 'families/f1/members')),
