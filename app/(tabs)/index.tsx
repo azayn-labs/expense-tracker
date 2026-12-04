@@ -71,7 +71,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   },
   errorText: { flex: 1, color: c.warning, fontSize: fontSize.md },
   list: { ...column, padding: spacing.lg, gap: spacing.sm, paddingBottom: 140 },
-  empty: { color: c.textTertiary, textAlign: 'center', marginTop: 40, fontSize: fontSize.md },
+  empty: { color: c.textSecondary, textAlign: 'center', marginTop: 40, fontSize: fontSize.md },
   add: { position: 'absolute', right: 20, bottom: 20, borderRadius: radius.pill, ...shadow.card },
   addFill: {
     width: 62, height: 62, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',

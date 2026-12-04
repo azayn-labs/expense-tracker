@@ -67,11 +67,11 @@ function Tile({ theme, selected, onPress }: { theme: ColorTheme; selected: boole
 
 const useStyles = makeStyles((c) => StyleSheet.create({
   root: { gap: spacing.sm },
-  heading: { color: c.textTertiary, fontSize: fontSize.xs, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1.2, marginTop: spacing.sm },
+  heading: { color: c.textSecondary, fontSize: fontSize.xs, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1.2, marginTop: spacing.sm },
   segments: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: radius.pill, backgroundColor: c.controlGlass, borderWidth: 1, borderColor: c.border },
   segment: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.pill },
   segmentSelected: { backgroundColor: c.surface3, borderWidth: 1, borderColor: c.borderStrong },
-  segmentLabel: { color: c.textTertiary, fontSize: fontSize.md, fontWeight: '500' },
+  segmentLabel: { color: c.textSecondary, fontSize: fontSize.md, fontWeight: '500' },
   segmentLabelSelected: { color: c.textPrimary, fontWeight: '600' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tile: { width: '48%', flexGrow: 1, padding: spacing.sm, gap: spacing.sm, borderRadius: radius.lg, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },

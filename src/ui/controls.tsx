@@ -20,7 +20,7 @@ interface ChipProps {
 export function Chip({ label, icon, accessibilityLabel, selected, disabled, onPress }: ChipProps) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const tint = selected ? colors.primary : colors.textSecondary;
+  const tint = selected ? colors.primary : colors.textSecondary; // icon; the label is textPrimary when selected
   return (
     <Pressable
       accessibilityRole="button"
@@ -103,6 +103,15 @@ export const inputStyle = (c: Palette) => ({
   fontWeight: '500' as const,
 });
 
+/** The refund switch: each knob at least 3:1 against its track in every theme (azaynPairs.test.ts). Health's own
+ * colours put Mono's "on" knob on a track of nearly the same colour. */
+export const switchColors = (c: Palette) => ({
+  trackOn: c.primary,
+  thumbOn: c.background,
+  trackOff: c.surface3,
+  thumbOff: c.textSecondary,
+});
+
 /** Azayn Health's solid panel: surface, hairline border, rounded. */
 export const panelStyle = (c: Palette) => ({
   backgroundColor: c.surface,
@@ -119,7 +128,8 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   },
   chipSelected: { borderColor: c.primary, backgroundColor: c.primaryTint },
   chipLabel: { color: c.textSecondary, fontSize: fontSize.md, fontWeight: '500' },
-  chipLabelSelected: { color: c.primary, fontWeight: '600' },
+  // Health uses `primary` here; on the tint that is only 3.7:1 in Azayn Blue light (azaynPairs.test.ts).
+  chipLabelSelected: { color: c.textPrimary, fontWeight: '600' },
   button: { overflow: 'hidden', borderRadius: radius.lg },
   secondary: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.borderStrong },
   danger: { backgroundColor: c.errorBg, borderWidth: 1, borderColor: c.error },
@@ -133,6 +143,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   disabled: { opacity: 0.5 },
   pressed: { transform: [{ scale: 0.97 }] },
   section: { gap: spacing.sm },
-  title: { color: c.textTertiary, fontSize: fontSize.xs, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1.2 },
+  // On the ground (and the aurora), textTertiary drops to 4.3:1 in Azayn Blue light; textSecondary holds 4.5:1.
+  title: { color: c.textSecondary, fontSize: fontSize.xs, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1.2 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
 }));

@@ -94,3 +94,15 @@ test('in Orange dark, the form wears the theme', async () => {
   const fills = screen.getAllByTestId('gradient').map((g) => JSON.stringify(g.props.colors));
   expect(fills).toContain(JSON.stringify(orange.action));
 });
+
+test('in Mono, the refund switch knob stands out from its track', async () => {
+  mockPref.value = 'dark';
+  mockPref.colorTheme = 'mono';
+  const c = resolveColorTheme('mono').dark.colors;
+  await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
+  const refund = screen.getByLabelText('Refund');
+  expect(refund.props.thumbTintColor ?? refund.props.thumbColor).toBe(c.textSecondary);
+  await fireEvent(refund, 'valueChange', true);
+  const on = screen.getByLabelText('Refund');
+  expect(on.props.thumbTintColor ?? on.props.thumbColor).toBe(c.background);
+});

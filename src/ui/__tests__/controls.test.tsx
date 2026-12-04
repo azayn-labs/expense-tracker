@@ -5,7 +5,7 @@ const mockLook = { theme: 'dark', colorTheme: 'orange' };
 jest.mock('../themeStore', () => ({ loadLook: () => mockLook, saveLook: jest.fn() }));
 
 import { resolveColorTheme } from '../look/colorThemes';
-import { Button, Chip } from '../controls';
+import { Button, Chip, Section } from '../controls';
 import { Text } from '../Text';
 import { ThemeProvider } from '../ThemeProvider';
 
@@ -40,8 +40,15 @@ test('chips follow Azayn Health: tinted when selected', async () => {
   await renderThemed(<><Chip label="Food" selected onPress={jest.fn()} /><Chip label="Travel" selected={false} onPress={jest.fn()} /></>);
   const [on, off] = screen.getAllByRole('button');
   expect(style(on)).toMatchObject({ backgroundColor: c.primaryTint, borderColor: c.primary });
-  expect(style(screen.getByText('Food')).color).toBe(c.primary);
+  // Health colours this label `primary`; on the tint that is 3.7:1 in Azayn Blue light, so Azayn uses textPrimary.
+  expect(style(screen.getByText('Food')).color).toBe(c.textPrimary);
   expect(style(off)).toMatchObject({ backgroundColor: c.controlGlass, borderColor: c.borderStrong });
+  expect(style(screen.getByText('Travel')).color).toBe(c.textSecondary);
+});
+
+test('section titles and unselected chips are readable on the ground (textSecondary)', async () => {
+  await renderThemed(<Section title="Category"><Chip label="Travel" selected={false} onPress={jest.fn()} /></Section>);
+  expect(style(screen.getByText('Category')).color).toBe(c.textSecondary);
   expect(style(screen.getByText('Travel')).color).toBe(c.textSecondary);
 });
 

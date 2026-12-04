@@ -80,5 +80,5 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   title: { color: c.textPrimary, fontSize: fontSize.xl, fontWeight: '700' },
   group: { gap: spacing.sm },
   input: inputStyle(c),
-  text: { color: c.textTertiary, fontSize: fontSize.sm },
+  text: { color: c.textSecondary, fontSize: fontSize.sm },
 }));

@@ -96,7 +96,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   content: { ...column, flexGrow: 1, justifyContent: 'center', padding: spacing.xxl, gap: spacing.lg },
   title: { color: c.textPrimary, fontSize: fontSize.display, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
   text: { color: c.textSecondary, textAlign: 'center', fontSize: fontSize.lg },
-  small: { color: c.textTertiary, textAlign: 'center', fontSize: fontSize.sm },
+  small: { color: c.textSecondary, textAlign: 'center', fontSize: fontSize.sm },
   error: { backgroundColor: c.errorBg, color: c.error, padding: spacing.md, borderRadius: radius.md, fontSize: fontSize.md },
   input: inputStyle(c),
 }));

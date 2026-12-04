@@ -26,5 +26,5 @@ export default function Deleted() {
 
 const useStyles = makeStyles((c) => StyleSheet.create({
   list: { ...column, padding: spacing.lg, gap: spacing.sm },
-  empty: { color: c.textTertiary, textAlign: 'center', marginTop: 40, fontSize: fontSize.md },
+  empty: { color: c.textSecondary, textAlign: 'center', marginTop: 40, fontSize: fontSize.md },
 }));

@@ -4,7 +4,7 @@ import { addDays } from '../domain/dates';
 import type { ExpenseInput } from '../domain/documents';
 import { parseAmount } from '../domain/money';
 import type { Category, Expense, Member, Visibility } from '../domain/types';
-import { Button, Chip, inputStyle, Section } from './controls';
+import { Button, Chip, inputStyle, Section, switchColors } from './controls';
 import { categoryIcon } from './categoryIcons';
 import { fontSize, radius, spacing } from './look/metrics';
 import { Text, TextInput } from './Text';
@@ -112,7 +112,7 @@ export function ExpenseForm({ initial, uid, today, lastCategoryId, members, cate
 
         <View style={styles.refund}>
           <Text style={styles.date}>This is a refund</Text>
-          <Switch accessibilityLabel="Refund" trackColor={{ false: colors.surface3, true: colors.primary }} thumbColor={colors.textPrimary} disabled={readOnly} value={refund} onValueChange={setRefund} />
+          <Switch accessibilityLabel="Refund" trackColor={{ false: switchColors(colors).trackOff, true: switchColors(colors).trackOn }} thumbColor={refund ? switchColors(colors).thumbOn : switchColors(colors).thumbOff} disabled={readOnly} value={refund} onValueChange={setRefund} />
         </View>
 
         {!readOnly && onDelete && <Button label="Delete" icon="trash-outline" kind="danger" onPress={onDelete} />}

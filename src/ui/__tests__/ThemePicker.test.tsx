@@ -45,3 +45,14 @@ test('choosing Orange selects it and saves it', async () => {
   expect(option('Azayn Blue')).not.toBeSelected();
   expect(mockSaved).toEqual([{ theme: 'system', colorTheme: 'orange' }]);
 });
+
+test('headings and unselected segments are readable on the ground (textSecondary)', async () => {
+  const { resolveColorTheme } = jest.requireActual('../look/colorThemes');
+  const c = resolveColorTheme('azayn').light.colors;
+  const { StyleSheet } = jest.requireActual('react-native');
+  await render(<ThemePicker />, { wrapper: ThemeProvider });
+  const color = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).color;
+  // The test renderer's phone scheme is light.
+  expect(color('Appearance')).toBe(c.textSecondary);
+  expect(color('Light')).toBe(c.textSecondary);
+});
