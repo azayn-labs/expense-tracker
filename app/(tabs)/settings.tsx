@@ -10,6 +10,7 @@ import { PRIVACY } from '../../src/ui/Gate';
 import { fontSize, spacing } from '../../src/ui/look/metrics';
 import { useTabBarSpace } from '../../src/ui/FloatingTabBar';
 import { Screen } from '../../src/ui/Screen';
+import { useConfirm } from '../../src/ui/useConfirm';
 import { useSpaceReady } from '../../src/ui/SpacePanel';
 import { useSpace } from '../../src/ui/SpaceProvider';
 import { useSession } from '../../src/ui/SessionProvider';
@@ -31,11 +32,14 @@ export default function Settings() {
   const ready = useSpaceReady();
   const inFamily = space === 'family' && family !== null;
 
-  const confirmRemove = (id: string, name: string) =>
-    Alert.alert(`Remove ${name}?`, 'They lose access. Their shared expenses stay.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => removeMember(id) },
-    ]);
+  const { confirm, sheet } = useConfirm();
+  const confirmRemove = async (id: string, name: string) => {
+    const yes = await confirm({
+      title: `Remove ${name}?`, message: 'They lose access to the family. Their family expenses stay.',
+      action: 'Remove', icon: 'person-remove-outline', destructive: true,
+    });
+    if (yes) removeMember(id);
+  };
 
   return (
     <Screen title="Settings" spaces>
@@ -81,6 +85,7 @@ export default function Settings() {
       <Text style={styles.text}>{PRIVACY}</Text>
       <Button label="Sign out" icon="log-out-outline" kind="danger" onPress={leave} />
     </ScrollView>
+    {sheet}
     </Screen>
   );
 }

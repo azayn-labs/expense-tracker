@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
 import { hasPendingWrites, signInWithGoogle, watchUser, wipe } from '../data/auth';
 import { expenseActions } from '../data/expenses';
 import {
@@ -16,6 +15,7 @@ import {
 } from '../domain/documents';
 import { visibilityOf, type Category, type Expense, type Family, type Member, type Space, type Visibility } from '../domain/types';
 import { errorToShow } from './errors';
+import { useConfirm } from './useConfirm';
 import { Connecting, Onboarding, SignIn } from './Gate';
 import { SpaceProvider, useSpace } from './SpaceProvider';
 import { useRef } from 'react';
@@ -93,6 +93,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     write: (writes: Write[]) => void commit(writes).catch((e) => setError(e.message)),
   }));
   useEffect(() => watchUser(setUser), []);
+  const { confirm, sheet } = useConfirm();
 
   const userSnap = useDoc(user ? userDoc(user.uid) : null, actions.fail);
   const familyId: string | undefined = userSnap?.data?.familyId;
@@ -106,13 +107,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     try {
       await signOut({
         hasPendingWrites,
-        confirm: () =>
-          new Promise((resolve) =>
-            Alert.alert('Changes not synced yet', 'Signing out now loses them.', [
-              { text: 'Stay signed in', style: 'cancel', onPress: () => resolve(false) },
-              { text: 'Sign out anyway', style: 'destructive', onPress: () => resolve(true) },
-            ], { onDismiss: () => resolve(false) }),
-          ),
+        confirm: () => confirm({
+          title: 'Changes not synced yet', message: 'Signing out now loses them.',
+          action: 'Sign out anyway', icon: 'log-out-outline', destructive: true, cancel: 'Stay signed in',
+        }),
         wipe,
       });
     } catch (e) {
@@ -124,24 +122,25 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return <SignIn error={error} onSignIn={() => { setError(null); signInWithGoogle().catch(actions.fail); }} />;
   }
   if (!user || state.status === 'loading' || state.status === 'connecting') {
-    return <Connecting error={error} onSignOut={user ? leave : undefined} />;
+    return <>{sheet}<Connecting error={error} onSignOut={user ? leave : undefined} /></>;
   }
   if (state.status === 'welcome') {
     return (
-      <Onboarding
+      <>{sheet}<Onboarding
         user={user}
         error={error}
         onStartPersonal={() => { setError(null); actions.write(enablePersonalSpaceWrites(user.uid, [], [])); }}
         onCreate={(name) => { setError(null); actions.write(createFamilyWrites(newId(), name, user)); }}
         onAccept={(writes) => { setError(null); actions.write(writes); }}
         onSignOut={leave}
-      />
+      /></>
     );
   }
   if (state.status !== 'ready') return null;
   const familyReady = state.family.state === 'ready' ? state.family.familyId : null;
   return (
     <SpaceProvider hasFamily={familyReady !== null}>
+      {sheet}
       <ReadySession
         key={`${user.uid}/${familyReady ?? '-'}`}
         user={user}
