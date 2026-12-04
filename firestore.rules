@@ -68,8 +68,9 @@ service cloud.firestore {
 
       match /privateExpenses/{id} {
         allow read, delete: if isSelf(uid);
-        allow create: if isSelf(uid) && validPrivate(uid);
-        allow update: if isSelf(uid) && validPrivate(uid) && keepsOrigin();
+        // Only someone who has been in a family has a user record; this keeps strangers off the free quota.
+        allow create: if isSelf(uid) && exists(userPath(uid)) && validPrivate(uid);
+        allow update: if isSelf(uid) && exists(userPath(uid)) && validPrivate(uid) && keepsOrigin();
       }
     }
 

@@ -100,3 +100,14 @@ test('an edit without deletedAt leaves a deleted expense deleted', async () => {
   await apply(as(ANA), update(shared, { note: 'concurrent edit', updatedAt: 1600 }));
   expect((await getDoc(doc(as(ANA), shared))).data()?.deletedAt).toBe(1500);
 });
+
+test('an account that never joined a family cannot write private expenses (protects the free quota)', async () => {
+  // EVE is signed in but has no user record: she was never in a family.
+  const evePath = `${privateExpenses(EVE.uid)}/e1`;
+  await assertFails(apply(as(EVE), set(evePath, { ...data, paidBy: EVE.uid, createdBy: EVE.uid })));
+});
+
+test('a removed member keeps writing their own private expenses', async () => {
+  await assertSucceeds(apply(as(OWNER), removeMemberWrites('f1', ANA.uid)));
+  await assertSucceeds(apply(as(ANA), set(secret)));
+});
