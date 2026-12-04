@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ExpenseForm } from '../ExpenseForm';
 import type { Expense } from '../../domain/types';
-import { dark } from '../theme';
+import { resolveColorTheme } from '../look/colorThemes';
 import { ThemeProvider } from '../ThemeProvider';
 
-jest.mock('../themeStore', () => ({ loadThemePreference: () => mockPref.value, saveThemePreference: jest.fn() }));
+jest.mock('../themeStore', () => ({ loadLook: () => ({ theme: mockPref.value, colorTheme: 'azayn' }), saveLook: jest.fn() }));
 const mockPref = { value: 'light' as 'light' | 'dark' };
 beforeEach(() => { mockPref.value = 'light'; });
 const renderThemed = (ui: React.ReactElement) => render(ui, { wrapper: ThemeProvider });
@@ -85,7 +85,7 @@ test('category chips show their icon', async () => {
 test('in dark, inputs use dark colours and a dark keyboard', async () => {
   mockPref.value = 'dark';
   await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
-  expect(amount()).toHaveStyle({ color: dark.text });
+  expect(amount()).toHaveStyle({ color: resolveColorTheme('azayn').dark.colors.textPrimary });
   expect(amount().props.keyboardAppearance).toBe('dark');
   expect(screen.getByLabelText('Note').props.keyboardAppearance).toBe('dark');
 });

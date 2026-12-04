@@ -4,45 +4,62 @@ import { Text } from 'react-native';
 let mockPhone: 'light' | 'dark' = 'dark';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockPhone }));
 
-const mockStore = { pref: 'system' as 'system' | 'light' | 'dark', saved: [] as string[] };
+const mockStore = { look: { theme: 'system', colorTheme: 'azayn' } as { theme: string; colorTheme: string }, saved: [] as unknown[] };
 jest.mock('../themeStore', () => ({
-  loadThemePreference: () => mockStore.pref,
-  saveThemePreference: (p: string) => { mockStore.saved.push(p); },
+  loadLook: () => mockStore.look,
+  saveLook: (look: unknown) => { mockStore.saved.push(look); },
 }));
 
-import { dark, light } from '../theme';
+import { resolveColorTheme } from '../look/colorThemes';
 import { ThemeProvider, useTheme } from '../ThemeProvider';
+
+const azayn = resolveColorTheme('azayn');
+const orange = resolveColorTheme('orange');
 
 let latest: ReturnType<typeof useTheme>;
 function Probe() {
   latest = useTheme();
   return <Text>{latest.scheme}</Text>;
 }
+const renderProbe = () => render(<ThemeProvider><Probe /></ThemeProvider>);
 
-beforeEach(() => { mockPhone = 'dark'; mockStore.pref = 'system'; mockStore.saved = []; });
+beforeEach(() => { mockPhone = 'dark'; mockStore.look = { theme: 'system', colorTheme: 'azayn' }; mockStore.saved = []; });
 
-test('follows the mockPhone when the preference is system', async () => {
-  await render(<ThemeProvider><Probe /></ThemeProvider>);
-  expect(latest.colors).toBe(dark);
+test('follows the phone when the preference is system', async () => {
+  await renderProbe();
+  expect(latest.colors).toMatchObject(azayn.dark.colors);
   mockPhone = 'light';
   await screen.rerender(<ThemeProvider><Probe /></ThemeProvider>);
-  expect(latest.colors).toBe(light);
+  expect(latest.colors).toMatchObject(azayn.light.colors);
 });
 
-test('starts from the stored preference', async () => {
-  mockStore.pref = 'light';
-  await render(<ThemeProvider><Probe /></ThemeProvider>);
-  expect(latest.preference).toBe('light');
-  expect(latest.colors).toBe(light);
-});
-
-test('setPreference switches colours and saves', async () => {
+test('paints the stored colour theme and appearance', async () => {
   mockPhone = 'light';
-  await render(<ThemeProvider><Probe /></ThemeProvider>);
+  mockStore.look = { theme: 'dark', colorTheme: 'orange' };
+  await renderProbe();
+  expect(latest.colors).toMatchObject(orange.dark.colors);
+  expect(latest.action).toBe(orange.dark.action);
+  expect(latest.progress).toBe(orange.dark.progress);
+  expect(latest.aurora).toBe(orange.dark.aurora);
+  expect(latest.colorThemeId).toBe('orange');
+});
+
+test('setPreference switches appearance and saves both choices', async () => {
+  mockPhone = 'light';
+  mockStore.look = { theme: 'system', colorTheme: 'rose' };
+  await renderProbe();
   await act(async () => latest.setPreference('dark'));
-  expect(latest.colors).toBe(dark);
+  expect(latest.colors).toMatchObject(resolveColorTheme('rose').dark.colors);
   expect(screen.getByText('dark')).toBeTruthy();
-  expect(mockStore.saved).toEqual(['dark']);
+  expect(mockStore.saved).toEqual([{ theme: 'dark', colorTheme: 'rose' }]);
+});
+
+test('setColorTheme repaints and saves both choices', async () => {
+  mockStore.look = { theme: 'light', colorTheme: 'azayn' };
+  await renderProbe();
+  await act(async () => latest.setColorTheme('mono'));
+  expect(latest.colors).toMatchObject(resolveColorTheme('mono').light.colors);
+  expect(mockStore.saved).toEqual([{ theme: 'light', colorTheme: 'mono' }]);
 });
 
 describe('Android UI the app does not draw (dialogs, switches, window)', () => {
@@ -52,14 +69,14 @@ describe('Android UI the app does not draw (dialogs, switches, window)', () => {
   afterEach(() => spy.mockRestore());
 
   test('a stored Dark choice is applied at start', async () => {
-    mockStore.pref = 'dark';
-    await render(<ThemeProvider><Probe /></ThemeProvider>);
+    mockStore.look = { theme: 'dark', colorTheme: 'azayn' };
+    await renderProbe();
     expect(spy).toHaveBeenLastCalledWith('dark');
   });
 
   test('Follow phone hands control back to the phone', async () => {
-    mockStore.pref = 'light';
-    await render(<ThemeProvider><Probe /></ThemeProvider>);
+    mockStore.look = { theme: 'light', colorTheme: 'azayn' };
+    await renderProbe();
     expect(spy).toHaveBeenLastCalledWith('light');
     await act(async () => latest.setPreference('system'));
     expect(spy).toHaveBeenLastCalledWith('unspecified');

@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-const mockSaved: string[] = [];
+const mockSaved: unknown[] = [];
 jest.mock('../themeStore', () => ({
-  loadThemePreference: () => 'system',
-  saveThemePreference: (p: string) => { mockSaved.push(p); },
+  loadLook: () => ({ theme: 'system', colorTheme: 'azayn' }),
+  saveLook: (look: unknown) => { mockSaved.push(look); },
 }));
 
 import { ThemePicker } from '../ThemePicker';
@@ -24,5 +24,5 @@ test('choosing Dark selects it and saves it', async () => {
   await fireEvent.press(option('Dark'));
   expect(option('Dark')).toBeSelected();
   expect(option('Follow phone')).not.toBeSelected();
-  expect(mockSaved).toEqual(['dark']);
+  expect(mockSaved).toEqual([{ theme: 'dark', colorTheme: 'azayn' }]);
 });
