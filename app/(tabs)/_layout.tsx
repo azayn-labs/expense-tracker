@@ -16,11 +16,14 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
-      tabBar={({ state, navigation }) => (
+      tabBar={({ state, navigateToTab }) => (
         <BottomTabBar
           items={ITEMS}
           active={state.routes[state.index].name as TabKey}
-          onSelect={(key) => navigation.navigate(key)}
+          onSelect={(name) => {
+            const route = state.routes.find((r) => r.name === name);
+            if (route) navigateToTab(route.key);
+          }}
         />
       )}
     >
