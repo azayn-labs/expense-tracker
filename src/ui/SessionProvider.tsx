@@ -11,7 +11,7 @@ import { signOut } from '../data/signOut';
 import { commit, newId, watchCollection, watchDoc, type Doc } from '../data/store';
 import {
   acceptInviteWrites, addCategoryWrites, archiveCategoryWrites, archivePersonalCategoryWrites, createFamilyWrites,
-  enablePersonalSpaceWrites, inviteWrites, moveExpenseWrites, personalCategoryWrites, removeMemberWrites,
+  enablePersonalSpaceWrites, inviteWrites, moveWithCategoryWrites, personalCategoryWrites, removeMemberWrites,
   type ExpenseInput, type User, type Write,
 } from '../domain/documents';
 import { visibilityOf, type Category, type Expense, type Family, type Member, type Space, type Visibility } from '../domain/types';
@@ -211,7 +211,12 @@ function ReadySession({ user, userSnap, familyState, familyId, personal, error, 
     error,
     dismissError,
     ...expense,
-    move: (e, to) => write(moveExpenseWrites(e, visibilityOf(to), familyId ?? '', user.uid, Date.now())),
+    move: (e, to) => {
+      if (!familyId) return; // a move needs the family (either direction); the form hides it otherwise
+      const personalCategories = personalCategoryDocs.map(toCategory);
+      const [from, target] = to === 'family' ? [personalCategories, familyCategories] : [familyCategories, personalCategories];
+      write(moveWithCategoryWrites(e, visibilityOf(to), familyId, user.uid, Date.now(), from, target));
+    },
     invite: (email) => write(inviteWrites(email, need(familyId), user.uid)),
     removeMember: (uid) => write(removeMemberWrites(need(familyId), uid)),
     addCategory: (name) =>

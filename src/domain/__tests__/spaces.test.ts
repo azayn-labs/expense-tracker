@@ -36,3 +36,31 @@ test('spaces map to where expenses are stored', () => {
   expect(visibilityOf('family')).toBe('shared');
   expect(visibilityOf('personal')).toBe('private');
 });
+
+import { moveWithCategoryWrites } from '../documents';
+import type { Expense } from '../types';
+
+const moved: Expense = {
+  id: 'e1', visibility: 'private', pending: false, amountCents: 500, date: '2027-02-03', categoryId: 'pets',
+  note: '', paidBy: 'u', createdBy: 'u', createdAt: 1, updatedAt: 1, deletedAt: null,
+};
+
+test('a move brings its category along when the other space does not have it', () => {
+  const ws = moveWithCategoryWrites(moved, 'shared', 'f1', 'u', 9,
+    [{ id: 'pets', name: 'Pets', archived: false }],          // where it comes from
+    [{ id: 'food', name: 'Food', archived: false }]);         // where it goes
+  expect(ws).toContainEqual({ op: 'set', path: 'families/f1/categories/pets', data: { name: 'Pets', archived: false } });
+  expect(ws.map((w) => w.path)).toEqual(['families/f1/categories/pets', 'families/f1/expenses/e1', 'users/u/privateExpenses/e1']);
+});
+
+test('no category is written when the other space already has it', () => {
+  const ws = moveWithCategoryWrites({ ...moved, categoryId: 'food' }, 'shared', 'f1', 'u', 9,
+    [{ id: 'food', name: 'Food', archived: false }], [{ id: 'food', name: 'Food', archived: true }]);
+  expect(ws.map((w) => w.path)).toEqual(['families/f1/expenses/e1', 'users/u/privateExpenses/e1']);
+});
+
+test('to the personal space the category lands in the personal list', () => {
+  const ws = moveWithCategoryWrites({ ...moved, visibility: 'shared' }, 'private', 'f1', 'u', 9,
+    [{ id: 'pets', name: 'Pets', archived: false }], []);
+  expect(ws[0]).toEqual({ op: 'set', path: 'users/u/categories/pets', data: { name: 'Pets', archived: false } });
+});

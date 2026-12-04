@@ -23,11 +23,13 @@ interface Props {
   onSave: (input: ExpenseInput) => void;
   onDelete?: () => void;
   onMove?: (to: Space) => void;
+  /** False without an active family: there is nowhere to move a personal expense to. */
+  canMoveToFamily?: boolean;
 }
 
 const editableAmount = (cents: number) => `${Math.floor(Math.abs(cents) / 100)},${String(Math.abs(cents) % 100).padStart(2, '0')}`;
 
-export function ExpenseForm({ space, initial, uid, today, lastCategoryId, members, categories, onSave, onDelete, onMove }: Props) {
+export function ExpenseForm({ space, initial, uid, today, lastCategoryId, members, categories, onSave, onDelete, onMove, canMoveToFamily = true }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const readOnly = initial !== undefined && initial.createdBy !== uid;
@@ -122,9 +124,9 @@ export function ExpenseForm({ space, initial, uid, today, lastCategoryId, member
           ) : (
             <Button label="Move to Personal" icon="lock-closed-outline" kind="secondary" onPress={() => setConfirmMove(true)} />
           )
-        ) : (
+        ) : canMoveToFamily ? (
           <Button label="Move to Family" icon="people-outline" kind="secondary" onPress={() => onMove('family')} />
-        ))}
+        ) : null)}
 
         {!readOnly && onDelete && <Button label="Delete" icon="trash-outline" kind="danger" onPress={onDelete} />}
       </ScrollView>

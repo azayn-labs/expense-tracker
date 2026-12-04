@@ -9,7 +9,7 @@ import { offerUndo } from '../../src/ui/undo';
 
 export default function ExpenseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { uid, expenses, categories, members, add, edit, move, remove } = useSession();
+  const { uid, expenses, categories, members, add, edit, move, remove, familyState } = useSession();
   const { space } = useSpace();
   // Held for the life of the screen, so a move or sync underneath does not swap the form out.
   const [initial] = useState(() => expenses.find((e) => e.id === id));
@@ -31,6 +31,7 @@ export default function ExpenseScreen() {
       }}
       onDelete={initial && (() => { remove(initial); offerUndo(initial.id); router.back(); })}
       onMove={initial && ((to) => { move(initial, to); router.back(); })}
+      canMoveToFamily={familyState.state === 'ready'}
     />
     </Screen>
   );

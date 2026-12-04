@@ -170,3 +170,8 @@ test('editing does not claim a destination', async () => {
   await renderThemed(<ExpenseForm {...base} initial={mine('shared')} onSave={jest.fn()} />);
   expect(screen.queryByText(/Saving to/)).toBeNull();
 });
+
+test('without a family there is nowhere to move to', async () => {
+  await renderThemed(<ExpenseForm {...base} space="personal" initial={mine('private')} canMoveToFamily={false} onSave={jest.fn()} onMove={jest.fn()} />);
+  expect(screen.queryByRole('button', { name: 'Move to Family' })).toBeNull();
+});

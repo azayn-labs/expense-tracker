@@ -123,3 +123,18 @@ export function moveExpenseWrites(expense: Expense, to: Visibility, fid: string,
     { op: 'delete', path: place(expense.visibility) },
   ];
 }
+
+/**
+ * A move between spaces that keeps the category's name: the two spaces have separate category lists, so a category
+ * the destination lacks is created there (same id, shown) in the same batch, before the expense.
+ */
+export function moveWithCategoryWrites(
+  expense: Expense, to: Visibility, fid: string, uid: string, now: number, from: Category[], target: Category[],
+): Write[] {
+  const has = target.some((c) => c.id === expense.categoryId);
+  const source = from.find((c) => c.id === expense.categoryId);
+  const category: Write[] = has || !source ? [] : to === 'shared'
+    ? addCategoryWrites(fid, source.id, source.name)
+    : personalCategoryWrites(uid, source.id, source.name);
+  return [...category, ...moveExpenseWrites(expense, to, fid, uid, now)];
+}
