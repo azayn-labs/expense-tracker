@@ -172,6 +172,11 @@ export function incomeWrites(s: SpacePath, id: string, pocketId: string, amountC
 
 interface End { s: SpacePath; pocketId: string; name: string }
 
+/** A transfer's two entry ids derive from its transferId, so the rules can check both halves move together. */
+export function transferIds(transferId: string) {
+  return { out: `${transferId}_out`, in: `${transferId}_in`, transferId };
+}
+
 /**
  * Two halves with one transferId, in one batch. Across spaces the family half names only a person (who sent or
  * received it) and never the personal pocket; the personal half may name the family pocket.
