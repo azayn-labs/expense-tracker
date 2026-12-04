@@ -1,13 +1,18 @@
-# Handoff (updated 2026-12-04, end of stage 1, on the MacBook)
+# Handoff (updated 2026-12-04, end of phase 2 — spaces, on the MacBook)
 
 ## 1. Product
 - Family expense tracker "Azayn Expense Tracker" (also the launcher label; "Azayn" alone was not identifiable,
   user 2026-12-04), Android only, package `com.azayn.expense`. Main test phone: Galaxy Z Fold 7 (SM-F966B).
 - Stage 1 is **complete and device-verified** (see the progress log). It looks like the user's Azayn Health app:
   7 colour themes × light/dark, copied from `azayn-labs/healthu` @ `26362f7`.
-- **Next: spaces, pockets, transfers, recurring payments and push alerts**, designed and approved:
-  `docs/superpowers/specs/2026-12-04-spaces-pockets-design.md`. Phase 1 (release signing) is done; phase 2 (Spaces)
-  is next and needs its plan.
+- **Spaces, pockets, transfers, recurring payments and push alerts** are designed and approved:
+  `docs/superpowers/specs/2026-12-04-spaces-pockets-design.md`. Phase 1 (release signing) and phase 2 (Spaces: family
+  and personal space, toggle icon on every title, month total, moves between spaces) are done and merged.
+  **Next: phase 3 — pockets, income and transfers** (needs its plan).
+- Also since stage 1: Azayn Health's floating tab bar (content flows under it), in-app confirmation sheet, undo that
+  expires after 8 s, Settings as grouped lists with sub-pages, Recently deleted on the Expenses tab.
+- Parked (user, 2026-12-04): suggesting expenses from banks' payment notifications (Notification access, pending
+  list, pocket on approval). Needs pockets first; open question: which payment apps the family uses.
 - Deferred (user wanted them, agreed later): receipt scan, bank SMS, statement import, splits ("who owes whom").
 
 ## 2. Firebase
@@ -17,7 +22,7 @@
 | Database | Firestore `(default)`, `eur3` (permanent) |
 | Android app ID | `1:196198298635:android:c19f95fd22cf528832c30e` |
 | Registered SHA-1 | release `80:94:40:46:86:9B:6E:38:97:E5:AD:58:35:A0:81:07:B5:E0:51:98`; debug `5E:8F:16:…:F6:25` (public template key, test builds only) |
-| Rules | deployed = `firestore.rules` at commit `0329da3` (private writes need a user record) |
+| Rules | deployed = `firestore.rules` on `main` (spaces; empty user records refused) |
 | Plan | still free (Spark). Phase 5 moves to Blaze: the user attaches the card and sets a €1 budget alert |
 
 The account also holds unrelated projects `health` and `wardrobe`: do not touch them.
@@ -26,7 +31,8 @@ The account also holds unrelated projects `health` and `wardrobe`: do not touch 
 - Key: `~/.azayn/azayn-release.jks` (alias `azayn`); passwords only in `~/.gradle/gradle.properties` (mode 600).
   The user was asked to back both up together. If lost, no update installs over the app again.
 - `plugins/withReleaseSigning.js` signs releases with it and stops a release build if it is missing.
-- Both phones run the release-signed **versionCode 2**. Raise `versionCode` for every update. See `docs/release.md`.
+- Both phones run the release-signed **versionCode 3**. Raise `versionCode` for every update. See `docs/release.md`.
+  Every phone must be on 3 or later: older builds cannot join or found a family once a personal space exists.
 
 ## 4. Mac setup that works
 ```bash
@@ -45,7 +51,7 @@ npx expo prebuild -p android --clean        # only when native config, icons or 
 
 ## 5. Test data (Firestore)
 Family "Family" (owner owner, member member). Shared: Electricity edited 5,30 €, Food 12,50 €.
-Private: Member "private test" 7,00 €, Owner "Owner private" 3,33 €.
+Personal: Member "private test" 7,00 € and "Groceries" 2,22 €; Owner "Owner private" 3,33 €.
 
 ## 6. Known minor issues (from the final review, deferred)
 Invite squatting / no Decline button; stale-screen move can restore a deleted expense; non-founder "Create family"
