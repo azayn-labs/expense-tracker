@@ -26,7 +26,9 @@ const config: ExpoConfig = {
       monochromeImage: './assets/android-icon-monochrome.png',
     },
   },
-  plugins: ['expo-router', '@react-native-firebase/app', '@react-native-firebase/auth', './plugins/withLauncherLabel'],
+  plugins: ['expo-router', '@react-native-firebase/app', '@react-native-firebase/auth', './plugins/withLauncherLabel',
+    // Firebase's Android libraries need a newer Kotlin compiler than the default 2.2.
+    ['expo-build-properties', { android: { kotlinVersion: '2.3.21' } }]],
   extra: { webClientId },
 };
 

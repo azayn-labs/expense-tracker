@@ -1,0 +1,31 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-12-04-stage-1-usable-tracker.md
+Pre-flight: T5->T7 commit(writes) consumes Write: ok. T7 needs invite/removeMember/category writes not listed in T5 -> Ruling: add inviteWrites, removeMemberWrites, category writes to documents.ts — rules tests then exercise real writes — cost if wrong: small refactor.
+Pre-flight: T5->T8 input type -> Ruling: ExpenseInput {amountCents,date,categoryId,note,paidBy,visibility} defined in documents.ts — one shared type — cost: none.
+Pre-flight: T2->T9 parseAmount positive, form negates for refund: ok. T2/T3 -> T10, T4 -> T10: ok. T6 -> T7 useSession: ok.
+Ruling: work on branch stage-1 in place, no separate worktree — user wants one tidy folder — cost: none.
+Task 1: Ruling: added react-dom 19.3.0 pin — npm ERESOLVE from expo-router web deps — cost: unused dependency.
+Task 1: Ruling: template placeholder icons kept until Task 11; scaffold's AGENTS.md/.claude/LICENSE not copied — keep root tidy — cost: none.
+Task 1: complete (commits 1888bf6..a0a6855, tests: sh -c 'npm run typecheck && npx jest --passWithNoTests' → No tests found, exiting with code 0)
+Task 2: Ruling: tsconfig lists jest and node types — TypeScript 6 loads none by default — cost: none.
+Task 2: complete (commits a0a6855..a3cc66a, tests: sh -c 'npm run typecheck && npx jest' → Ran all test suites.)
+Task 3: complete (commits a3cc66a..42f2a0f, tests: npx jest report → Ran all test suites matching report.)
+Task 4: complete (commits 42f2a0f..51a8b2d, tests: sh -c 'npm run typecheck && npx jest' → Ran all test suites.)
+Task 5: Ruling: babel-preset-expo and firebase-tools added as dev dependencies — rules tests need them locally — cost: larger node_modules.
+Task 5: Ruling: accepting an invite must delete it in the same batch; member docs readable by their own user even when removed — stops reuse of invites, lets app detect removal — cost: none.
+Task 5: Ruling: any Google account can still create its own family in this project (spec silent on closed sign-up); it cannot see other families — cost: strangers with the APK/config could consume free quota. Raise with user.
+Task 5: complete (commits 51a8b2d..1a34eaf, tests: npm run test:rules → i  logging: Stopping Logging Emulator)
+User: standing permission to install and run the app on their phone (Fold 7, SM-F966B) for feedback between steps.
+Ruling: build Task 8, 9 and the Task 10 report screen before Task 6, on an in-memory preview store behind a Store interface — user wants early feedback; Firebase needs them at the desktop — cost if wrong: Firestore store may need interface changes.
+Ruling: preview APK is a release variant signed with the debug key (runs without Metro); use existing JDK 21 — cost: reinstall (preview data lost) when the real signing key arrives.
+Preview APK installed on Fold 7 (cover screen): list, add form, report verified by screenshot; report totals hand-checked. NOT verified on device: saving, delete/undo, inner screen, fold/unfold.
+Task 8: partial — expenseActions done and tested; Firestore listeners/pending markers outstanding.
+Task 9: partial — screens done; "last used category" test, on-device offline and fold checks outstanding.
+Task 10: partial — report screen done; CSV export and device acceptance outstanding.
+Build: JAVA_HOME=/home/ghost/.local/share/jdk/jdk-21.0.13+9; cd android && NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=3
+Phone: find with `adb mdns services`, then adb connect; install with `adb install --user 0 -r`.
+User approved: Firebase project azayn-expense under admin@azayn.com, Firestore eur3; founders allowlist (3 addresses in firestore.rules); savings pockets design (stage 2).
+Firebase: project azayn-expense (admin@azayn.com), Firestore (default) eur3, rules deployed, Android app 1:196198298635:android:c19f95fd22cf528832c30e, debug SHA-1 registered, Google sign-in enabled via `firebase deploy --only auth`. google-services.json downloaded (ignored by git). Done entirely by CLI; no console clicks, no automation browser.
+Task 6/7: Ruling: sign-in, connecting and onboarding are gate components in SessionProvider, not routes — cannot be deep-linked past — cost: none.
+Task 7/8/10: code written (session, signOut tested; firestore store, auth, export, settings). Preview store removed. Device verification outstanding.
+Build: first connected build failed (Kotlin metadata 2.4 vs 2.2). Added expo-build-properties kotlinVersion 2.3.21; rebuild stopped by the user (PC struggling). UNVERIFIED.
+Handoff to MacBook 2026-12-04: see docs/HANDOFF.md. To resume with the executing-plans skill, copy this file to .superpowers/sdd/2026-12-04-stage-1-usable-tracker/progress.md.

@@ -1,0 +1,25 @@
+# Azayn Expense Tracker
+
+Family expense tracker: Android, Expo + TypeScript, Firebase.
+
+**Read `docs/HANDOFF.md` first.** It has the current state, what is unverified and what to do next.
+
+- Design: `docs/superpowers/specs/2026-12-04-family-expense-tracker-design.md`
+- Stage 1 plan: `docs/superpowers/plans/2026-12-04-stage-1-usable-tracker.md`
+- Progress log and decisions: `docs/superpowers/plans/2026-12-04-stage-1-progress.md`
+
+## Working with the user
+- They asked for brutal, honest feedback: challenge assumptions, name pitfalls, ask questions.
+- They may be shown the app on their phone at any time: installing and running Azayn on it needs no further permission.
+- Heavy builds made their Linux PC struggle. Check free memory first, and say before starting a long build.
+- The root folder stays `exepense`. Never use that spelling in app, package or file names. Keep the root tidy.
+
+## Rules
+- Money is integer cents; EUR only. Dates are local `YYYY-MM-DD` strings.
+- UI code never awaits a Firestore write. No transactions.
+- `firestore.rules` is the only access control. Change it test-first.
+- Never commit `google-services.json`, keystores or passwords.
+- Firebase free plan: no Cloud Functions, no Cloud Storage, no billing account.
+
+## Checks
+`npm run typecheck && npm test && npm run test:rules` (rules tests need Java 21+).
