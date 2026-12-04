@@ -4,11 +4,17 @@ import { FontGate } from '../src/ui/FontGate';
 import { SessionProvider } from '../src/ui/SessionProvider';
 import { ThemeProvider, useTheme } from '../src/ui/ThemeProvider';
 
+// Above the session and the font gate, so the sign-in and onboarding pages (which replace the session's
+// children) get the right icons too.
+function ThemedStatusBar() {
+  const { scheme } = useTheme();
+  return <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
+}
+
 function Screens() {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   return (
     <SessionProvider>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {/* Every screen draws its own title over the aurora (src/ui/Screen.tsx), as Azayn Health does. */}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
     </SessionProvider>
@@ -18,6 +24,7 @@ function Screens() {
 export default function RootLayout() {
   return (
     <ThemeProvider>
+      <ThemedStatusBar />
       <FontGate>
         <Screens />
       </FontGate>
