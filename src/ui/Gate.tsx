@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { inviteDoc } from '../data/paths';
 import { readFromServer } from '../data/store';
@@ -11,16 +11,19 @@ import { Text, TextInput } from './Text';
 import { column } from './theme';
 import { makeStyles, useTheme } from './ThemeProvider';
 
+// The full logo, cropped to its tile with transparent corners (assets/brand/logo.png).
+const LOGO = require('../../assets/brand/logo.png');
+
 export const PRIVACY =
   '"Only me" expenses are hidden from other family members. Whoever owns the Firebase project can still read all data.';
 
-function Page({ title, error, children }: { title: string; error: string | null; children: React.ReactNode }) {
+function Page({ title, error, children }: { title?: string; error: string | null; children: React.ReactNode }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <ScreenBackground style={{ paddingTop: insets.top }}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>{title}</Text>
+      {title ? <Text style={styles.title}>{title}</Text> : null}
       {error && <Text style={styles.error}>{error}</Text>}
       {children}
     </ScrollView>
@@ -31,7 +34,9 @@ function Page({ title, error, children }: { title: string; error: string | null;
 export function SignIn({ error, onSignIn }: { error: string | null; onSignIn: () => void }) {
   const styles = useStyles();
   return (
-    <Page title="Azayn Expense Tracker" error={error}>
+    // The logo carries the name "Azayn Expense Tracker", so the page needs no text title.
+    <Page error={error}>
+      <Image source={LOGO} accessibilityLabel="Azayn Expense Tracker logo" style={styles.logo} resizeMode="contain" />
       <Text style={styles.text}>Track your family's spending together.</Text>
       <Button label="Sign in with Google" onPress={onSignIn} />
     </Page>
@@ -99,4 +104,5 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   small: { color: c.textSecondary, textAlign: 'center', fontSize: fontSize.sm },
   error: { backgroundColor: c.errorBg, color: c.error, padding: spacing.md, borderRadius: radius.md, fontSize: fontSize.md },
   input: inputStyle(c),
+  logo: { width: 220, height: 220, alignSelf: 'center', borderRadius: 28 },
 }));
