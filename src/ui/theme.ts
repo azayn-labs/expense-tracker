@@ -74,8 +74,5 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Light palette; kept only until every screen reads colours from useTheme(). */
-export const colors = light;
-
 /** Keeps content readable on the unfolded inner screen. */
 export const column = { width: '100%', maxWidth: 560, alignSelf: 'center' } as const;
