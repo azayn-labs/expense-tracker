@@ -106,7 +106,7 @@ Data: `families/{fid}/pockets/{id}` and `.../pockets/{id}/entries/{id}`; private
 - Database rules can't add up a variable list of shares, so the app validates splits and excludes and flags any that don't match.
 
 ### Name and logo
-- App: **Azayn Expense Tracker**; label under the launcher icon: **Azayn** (my call, to avoid truncation).
+- App: **Azayn Expense Tracker**, also the label under the launcher icon (user, 2026-12-04: "Azayn" alone was not identifiable among the other Azayn apps; the grid may truncate it).
 - Source: the supplied logo image (wallet, bar chart, euro badge, Λ mark, wordmark). It is currently only a temporary upload at `/tmp/claude-1000/-home-ghost-work-home-exepense/3c99d7d3-7978-5fe9-9801-0ef8b01352be/images/1.webp`; copy it to `assets/brand/` first, or ask for it again if it is gone.
 - Android package ID: `com.azayn.expense`.
 - Launcher icon: wallet and euro badge only, without wordmark or corner Λ. Full logo on the sign-in screen.

@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Android only. Package ID `com.azayn.expense`. App name "Azayn Expense Tracker", launcher label "Azayn".
+- Android only. Package ID `com.azayn.expense`. App name and launcher label "Azayn Expense Tracker" (changed from "Azayn" on 2026-12-04 at the user's request).
 - EUR only. Money is integer cents everywhere; never floating-point arithmetic on amounts.
 - Expense dates are `YYYY-MM-DD` strings in the phone's local calendar.
 - Firebase free plan: no Cloud Functions, no Cloud Storage, no billing account. European Firestore region.

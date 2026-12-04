@@ -1,7 +1,7 @@
 # Handoff (2026-12-04): Linux PC to MacBook
 
 ## 1. Product, as agreed with the user
-- Family expense tracker "Azayn Expense Tracker" (launcher label "Azayn"), Android only, package `com.azayn.expense`.
+- Family expense tracker "Azayn Expense Tracker" (also the launcher label; "Azayn" alone was not identifiable, user 2026-12-04), Android only, package `com.azayn.expense`.
 - Main test phone: Galaxy Z Fold 7 (SM-F966B). No iPhones in the family.
 - Synced with Firebase. EUR only. Family is in the US/UK/Europe group; currency chosen: EUR.
 - Expenses are shared or private. Others' private spending is excluded from all totals. The Firebase owner can still read everything; the user has been told.
