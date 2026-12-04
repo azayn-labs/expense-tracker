@@ -1,6 +1,9 @@
 import {
-  categoryDoc, familyDoc, inviteDoc, memberDoc, personalCategoryDoc, privateExpenses, sharedExpenses, userDoc,
+  categoryDoc, entryDoc, familyDoc, inviteDoc, memberDoc, personalCategoryDoc, pocketDoc, privateExpenses, sharedExpenses,
+  userDoc, type SpacePath,
 } from '../data/paths';
+import { todayLocal } from './dates';
+import type { Entry, Pocket } from './pockets';
 import type { Category, Expense, ExpenseData, Visibility } from './types';
 
 /** `merge` sets only the given fields and keeps the rest of the document (a set with merge). */
@@ -19,6 +22,8 @@ export interface ExpenseInput {
   note: string;
   paidBy: string;
   visibility: Visibility;
+  /** The pocket it is paid from (same space), or null. */
+  pocketId?: string | null;
 }
 
 export const DEFAULT_CATEGORIES = [
@@ -101,6 +106,7 @@ export function newExpense(input: ExpenseInput, uid: string, now: number): Expen
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
+    ...(input.pocketId ? { pocketId: input.pocketId } : {}),
   };
 }
 
@@ -117,6 +123,8 @@ export function moveExpenseWrites(expense: Expense, to: Visibility, fid: string,
     createdAt: expense.createdAt,
     updatedAt: now,
     deletedAt: expense.deletedAt,
+    // A pocket belongs to its space: an expense moved to the other space is paid from no pocket there.
+    pocketId: null,
   };
   return [
     { op: 'set', path: place(to), data },
@@ -138,3 +146,61 @@ export function moveWithCategoryWrites(
     : personalCategoryWrites(uid, source.id, source.name);
   return [...category, ...moveExpenseWrites(expense, to, fid, uid, now)];
 }
+
+export function newPocketWrites(
+  s: SpacePath, id: string, p: Pick<Pocket, 'name' | 'kind' | 'monthlyLimitCents' | 'goalCents' | 'goalDate'>, uid: string, now: number,
+): Write[] {
+  const data: Record<string, unknown> = { name: p.name, kind: p.kind };
+  if (p.monthlyLimitCents) data.monthlyLimitCents = p.monthlyLimitCents;
+  if (p.goalCents) data.goalCents = p.goalCents;
+  if (p.goalDate) data.goalDate = p.goalDate;
+  return [{ op: 'set', path: pocketDoc(s, id), data: { ...data, archived: false, createdBy: uid, createdAt: now } }];
+}
+
+export function editPocketWrites(
+  s: SpacePath, id: string, changes: Partial<Pick<Pocket, 'name' | 'monthlyLimitCents' | 'goalCents' | 'goalDate' | 'archived'>>,
+): Write[] {
+  return [{ op: 'update', path: pocketDoc(s, id), data: changes }];
+}
+
+const entryData = (kind: Entry['kind'], pocketId: string, amountCents: number, date: string, note: string, uid: string, now: number) =>
+  ({ kind, pocketId, amountCents, date, note, createdBy: uid, createdAt: now });
+
+export function incomeWrites(s: SpacePath, id: string, pocketId: string, amountCents: number, date: string, note: string, uid: string, now: number): Write[] {
+  return [{ op: 'set', path: entryDoc(s, id), data: entryData('income', pocketId, amountCents, date, note, uid, now) }];
+}
+
+interface End { s: SpacePath; pocketId: string; name: string }
+
+/**
+ * Two halves with one transferId, in one batch. Across spaces the family half names only a person (who sent or
+ * received it) and never the personal pocket; the personal half may name the family pocket.
+ */
+export function transferWrites(
+  from: End, to: End, ids: { out: string; in: string; transferId: string },
+  amountCents: number, date: string, note: string, uid: string, personName: string, now: number,
+): Write[] {
+  const cross = from.s.space !== to.s.space;
+  const out: Record<string, unknown> = { ...entryData('transferOut', from.pocketId, amountCents, date, note, uid, now), transferId: ids.transferId };
+  const inn: Record<string, unknown> = { ...entryData('transferIn', to.pocketId, amountCents, date, note, uid, now), transferId: ids.transferId };
+  if (cross) {
+    out.toName = from.s.space === 'family' ? personName : to.name;
+    inn.fromName = to.s.space === 'family' ? personName : from.name;
+  }
+  return [
+    { op: 'set', path: entryDoc(from.s, ids.out), data: out },
+    { op: 'set', path: entryDoc(to.s, ids.in), data: inn },
+  ];
+}
+
+/** Deletes a transfer: this half and its partner (which may live in the other space), together. */
+export function deleteTransferWrites(half: Entry, s: SpacePath, partnerSpace: SpacePath, partnerId: string): Write[] {
+  return [{ op: 'delete', path: entryDoc(s, half.id) }, { op: 'delete', path: entryDoc(partnerSpace, partnerId) }];
+}
+
+export function correctionWrites(s: SpacePath, id: string, pocketId: string, current: number, real: number, uid: string, now: number): Write[] {
+  const difference = real - current;
+  if (difference === 0) return [];
+  return [{ op: 'set', path: entryDoc(s, id), data: entryData('correction', pocketId, difference, todayLocal(new Date(now)), 'Balance corrected', uid, now) }];
+}
+

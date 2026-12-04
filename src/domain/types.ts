@@ -15,6 +15,8 @@ export interface ExpenseData {
   createdAt: number;
   updatedAt: number;
   deletedAt: number | null;
+  /** The pocket it was paid from, in the same space; absent or null for none. */
+  pocketId?: string | null;
 }
 
 /** `visibility` comes from where the record is stored; it is not a stored field. */
