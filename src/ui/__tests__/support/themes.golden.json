@@ -1,0 +1,881 @@
+[
+  {
+    "id": "azayn",
+    "nameKey": "settings.colorThemeNames.azayn",
+    "minRank": 0,
+    "dark": {
+      "colors": {
+        "background": "#060912",
+        "backgroundSecondary": "#0a0e1a",
+        "backgroundTertiary": "#0e1322",
+        "surface": "#0a0e1a",
+        "surface2": "#12172a",
+        "surface3": "#1a2036",
+        "surface4": "#222a45",
+        "border": "#171c2e",
+        "borderLight": "#252c47",
+        "borderStrong": "#252c47",
+        "divider": "#171c2e",
+        "textPrimary": "#e7e9f3",
+        "textSecondary": "#a9aec2",
+        "textTertiary": "#8a8fa3",
+        "textDisabled": "#585e75",
+        "primary": "#2f9bff",
+        "primaryHover": "#55adff",
+        "primaryActive": "#1f86ec",
+        "primarySoft": "#10233f",
+        "primaryTint": "rgba(47, 155, 255, 0.12)",
+        "error": "#f25f5c",
+        "errorBg": "#351717",
+        "warning": "#e0b45f",
+        "warningBg": "#3a2f15",
+        "planPremium": "#5fd8b0",
+        "planPremiumSoft": "#0f2b26",
+        "planUltra": "#d0a5ff",
+        "planUltraSoft": "#271a45",
+        "planMod": "#ffc15e",
+        "planModSoft": "#33260c",
+        "onPrimary": "#ffffff",
+        "onAction": "#ffffff",
+        "overlayLight": "rgba(255, 255, 255, 0.04)",
+        "overlayMedium": "rgba(255, 255, 255, 0.07)",
+        "overlayHeavy": "#252c47",
+        "controlGlass": "#12172a",
+        "controlGlassActive": "#1a2036",
+        "inputGlass": "#0a0e1a"
+      },
+      "action": [
+        "#2f9bff",
+        "#4f46e5",
+        "#7c3aed"
+      ],
+      "progress": [
+        "#2f9bff",
+        "#4f46e5",
+        "#7c3aed"
+      ],
+      "strip": [
+        "#1670d4",
+        "#4f46e5",
+        "#7c3aed"
+      ],
+      "aurora": [
+        "rgba(47, 155, 255, 0.20)",
+        "rgba(124, 58, 237, 0.14)",
+        "rgba(124, 58, 237, 0)"
+      ]
+    },
+    "light": {
+      "colors": {
+        "background": "#edeff5",
+        "backgroundSecondary": "#f4f5fa",
+        "backgroundTertiary": "#e7e9f1",
+        "surface": "#ffffff",
+        "surface2": "#f0f1f6",
+        "surface3": "#e5e7f0",
+        "surface4": "#d3d7e6",
+        "border": "#e5e7f0",
+        "borderLight": "#d3d7e6",
+        "borderStrong": "#d3d7e6",
+        "divider": "#e5e7f0",
+        "textPrimary": "#1a1d29",
+        "textSecondary": "#4a4f63",
+        "textTertiary": "#6b7085",
+        "textDisabled": "#a5a9bb",
+        "primary": "#1670d4",
+        "primaryHover": "#1f7fe6",
+        "primaryActive": "#0f5fb8",
+        "primarySoft": "#dcebfc",
+        "primaryTint": "rgba(22, 112, 212, 0.10)",
+        "error": "#c9302d",
+        "errorBg": "#fdecec",
+        "warning": "#8f6200",
+        "warningBg": "#fbf1d9",
+        "planPremium": "#096b52",
+        "planPremiumSoft": "#d9f5ec",
+        "planUltra": "#6b32b8",
+        "planUltraSoft": "#eddffc",
+        "planMod": "#8a5400",
+        "planModSoft": "#fdecc8",
+        "onPrimary": "#ffffff",
+        "onAction": "#ffffff",
+        "overlayLight": "rgba(26, 29, 41, 0.04)",
+        "overlayMedium": "rgba(26, 29, 41, 0.07)",
+        "overlayHeavy": "#d3d7e6",
+        "controlGlass": "#f0f1f6",
+        "controlGlassActive": "#e5e7f0",
+        "inputGlass": "#ffffff"
+      },
+      "action": [
+        "#2f9bff",
+        "#4f46e5",
+        "#7c3aed"
+      ],
+      "progress": [
+        "#2f9bff",
+        "#4f46e5",
+        "#7c3aed"
+      ],
+      "strip": [
+        "#1670d4",
+        "#4f46e5",
+        "#7c3aed"
+      ],
+      "aurora": [
+        "rgba(47, 155, 255, 0.24)",
+        "rgba(124, 58, 237, 0.10)",
+        "rgba(124, 58, 237, 0)"
+      ]
+    }
+  },
+  {
+    "id": "mono",
+    "nameKey": "settings.colorThemeNames.mono",
+    "minRank": 2,
+    "dark": {
+      "colors": {
+        "background": "#18181c",
+        "backgroundSecondary": "#1c1c21",
+        "backgroundTertiary": "#212127",
+        "surface": "#1f1f25",
+        "surface2": "#26262e",
+        "surface3": "#2f2f39",
+        "surface4": "#3a3a46",
+        "border": "#2a2a33",
+        "borderLight": "#3a3a46",
+        "borderStrong": "#3a3a46",
+        "divider": "#2a2a33",
+        "textPrimary": "#f2f2f5",
+        "textSecondary": "#b4b4c0",
+        "textTertiary": "#9090a0",
+        "textDisabled": "#5a5a68",
+        "error": "#f25f5c",
+        "errorBg": "#351717",
+        "warning": "#e0b45f",
+        "warningBg": "#3a2f15",
+        "primary": "#f2f2f5",
+        "primaryHover": "#ffffff",
+        "primaryActive": "#e4e4e4",
+        "primarySoft": "#3b3b3f",
+        "primaryTint": "rgba(242, 242, 245, 0.16)",
+        "planPremium": "#5cc8ff",
+        "planPremiumSoft": "#233440",
+        "planUltra": "#d0a5ff",
+        "planUltraSoft": "#352f40",
+        "planMod": "#ff9ecf",
+        "planModSoft": "#3d2d39",
+        "onPrimary": "#18181c",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(255, 255, 255, 0.04)",
+        "overlayMedium": "rgba(255, 255, 255, 0.07)",
+        "overlayHeavy": "#3a3a46",
+        "controlGlass": "#26262e",
+        "controlGlassActive": "#2f2f39",
+        "inputGlass": "#1f1f25"
+      },
+      "action": [
+        "#b9f500",
+        "#b9f500"
+      ],
+      "progress": [
+        "#b9f500",
+        "#b9f500"
+      ],
+      "strip": [
+        "#6d6d6d",
+        "#5e5e5e",
+        "#525252"
+      ],
+      "aurora": [
+        "rgba(242, 242, 245, 0.3)",
+        "rgba(242, 242, 245, 0.1)",
+        "rgba(242, 242, 245, 0)"
+      ]
+    },
+    "light": {
+      "colors": {
+        "background": "#f6f6f1",
+        "backgroundSecondary": "#fafaf6",
+        "backgroundTertiary": "#eeeee7",
+        "surface": "#ffffff",
+        "surface2": "#f0f0ea",
+        "surface3": "#e6e6de",
+        "surface4": "#d2d2c8",
+        "border": "#e6e6de",
+        "borderLight": "#d2d2c8",
+        "borderStrong": "#d2d2c8",
+        "divider": "#e6e6de",
+        "textPrimary": "#18181c",
+        "textSecondary": "#4a4a55",
+        "textTertiary": "#6a6a78",
+        "textDisabled": "#a8a8b4",
+        "error": "#c9302d",
+        "errorBg": "#fdecec",
+        "warning": "#8f6200",
+        "warningBg": "#fbf1d9",
+        "primary": "#18181c",
+        "primaryHover": "#292929",
+        "primaryActive": "#0b0b0b",
+        "primarySoft": "#dbdbd7",
+        "primaryTint": "rgba(24, 24, 28, 0.1)",
+        "planPremium": "#0074b1",
+        "planPremiumSoft": "#e8f7ff",
+        "planUltra": "#8e37ff",
+        "planUltraSoft": "#f8f2ff",
+        "planMod": "#da0061",
+        "planModSoft": "#fff1f8",
+        "onPrimary": "#ffffff",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(24, 24, 28, 0.04)",
+        "overlayMedium": "rgba(24, 24, 28, 0.07)",
+        "overlayHeavy": "#d2d2c8",
+        "controlGlass": "#f0f0ea",
+        "controlGlassActive": "#e6e6de",
+        "inputGlass": "#ffffff"
+      },
+      "action": [
+        "#b9f500",
+        "#b9f500"
+      ],
+      "progress": [
+        "#18181c",
+        "#18181c"
+      ],
+      "strip": [
+        "#6d6d6d",
+        "#5e5e5e",
+        "#525252"
+      ],
+      "aurora": [
+        "rgba(242, 242, 245, 0.22)",
+        "rgba(242, 242, 245, 0.08)",
+        "rgba(242, 242, 245, 0)"
+      ]
+    }
+  },
+  {
+    "id": "green",
+    "nameKey": "settings.colorThemeNames.green",
+    "minRank": 2,
+    "dark": {
+      "colors": {
+        "background": "#18181c",
+        "backgroundSecondary": "#1c1c21",
+        "backgroundTertiary": "#212127",
+        "surface": "#1f1f25",
+        "surface2": "#26262e",
+        "surface3": "#2f2f39",
+        "surface4": "#3a3a46",
+        "border": "#2a2a33",
+        "borderLight": "#3a3a46",
+        "borderStrong": "#3a3a46",
+        "divider": "#2a2a33",
+        "textPrimary": "#f2f2f5",
+        "textSecondary": "#b4b4c0",
+        "textTertiary": "#9090a0",
+        "textDisabled": "#5a5a68",
+        "error": "#f25f5c",
+        "errorBg": "#351717",
+        "warning": "#e0b45f",
+        "warningBg": "#3a2f15",
+        "primary": "#00d68f",
+        "primaryHover": "#00f5a3",
+        "primaryActive": "#00b77b",
+        "primarySoft": "#14362e",
+        "primaryTint": "rgba(0, 214, 143, 0.16)",
+        "planPremium": "#5cc8ff",
+        "planPremiumSoft": "#233440",
+        "planUltra": "#d0a5ff",
+        "planUltraSoft": "#352f40",
+        "planMod": "#ff9ecf",
+        "planModSoft": "#3d2d39",
+        "onPrimary": "#18181c",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(255, 255, 255, 0.04)",
+        "overlayMedium": "rgba(255, 255, 255, 0.07)",
+        "overlayHeavy": "#3a3a46",
+        "controlGlass": "#26262e",
+        "controlGlassActive": "#2f2f39",
+        "inputGlass": "#1f1f25"
+      },
+      "action": [
+        "#00d68f",
+        "#00d68f"
+      ],
+      "progress": [
+        "#00d68f",
+        "#00d68f"
+      ],
+      "strip": [
+        "#007c55",
+        "#006d4b",
+        "#005e40"
+      ],
+      "aurora": [
+        "rgba(0, 214, 143, 0.3)",
+        "rgba(0, 214, 143, 0.1)",
+        "rgba(0, 214, 143, 0)"
+      ]
+    },
+    "light": {
+      "colors": {
+        "background": "#f6f6f1",
+        "backgroundSecondary": "#fafaf6",
+        "backgroundTertiary": "#eeeee7",
+        "surface": "#ffffff",
+        "surface2": "#f0f0ea",
+        "surface3": "#e6e6de",
+        "surface4": "#d2d2c8",
+        "border": "#e6e6de",
+        "borderLight": "#d2d2c8",
+        "borderStrong": "#d2d2c8",
+        "divider": "#e6e6de",
+        "textPrimary": "#18181c",
+        "textSecondary": "#4a4a55",
+        "textTertiary": "#6a6a78",
+        "textDisabled": "#a8a8b4",
+        "error": "#c9302d",
+        "errorBg": "#fdecec",
+        "warning": "#8f6200",
+        "warningBg": "#fbf1d9",
+        "primary": "#00724e",
+        "primaryHover": "#009163",
+        "primaryActive": "#005339",
+        "primarySoft": "#d8e6dd",
+        "primaryTint": "rgba(0, 114, 78, 0.1)",
+        "planPremium": "#0074b1",
+        "planPremiumSoft": "#e8f7ff",
+        "planUltra": "#8e37ff",
+        "planUltraSoft": "#f8f2ff",
+        "planMod": "#da0061",
+        "planModSoft": "#fff1f8",
+        "onPrimary": "#ffffff",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(24, 24, 28, 0.04)",
+        "overlayMedium": "rgba(24, 24, 28, 0.07)",
+        "overlayHeavy": "#d2d2c8",
+        "controlGlass": "#f0f0ea",
+        "controlGlassActive": "#e6e6de",
+        "inputGlass": "#ffffff"
+      },
+      "action": [
+        "#00d68f",
+        "#00d68f"
+      ],
+      "progress": [
+        "#009566",
+        "#009566"
+      ],
+      "strip": [
+        "#007c55",
+        "#006d4b",
+        "#005e40"
+      ],
+      "aurora": [
+        "rgba(0, 214, 143, 0.22)",
+        "rgba(0, 214, 143, 0.08)",
+        "rgba(0, 214, 143, 0)"
+      ]
+    }
+  },
+  {
+    "id": "yellow",
+    "nameKey": "settings.colorThemeNames.yellow",
+    "minRank": 2,
+    "dark": {
+      "colors": {
+        "background": "#18181c",
+        "backgroundSecondary": "#1c1c21",
+        "backgroundTertiary": "#212127",
+        "surface": "#1f1f25",
+        "surface2": "#26262e",
+        "surface3": "#2f2f39",
+        "surface4": "#3a3a46",
+        "border": "#2a2a33",
+        "borderLight": "#3a3a46",
+        "borderStrong": "#3a3a46",
+        "divider": "#2a2a33",
+        "textPrimary": "#f2f2f5",
+        "textSecondary": "#b4b4c0",
+        "textTertiary": "#9090a0",
+        "textDisabled": "#5a5a68",
+        "error": "#f25f5c",
+        "errorBg": "#351717",
+        "warning": "#e0b45f",
+        "warningBg": "#3a2f15",
+        "primary": "#ffd60a",
+        "primaryHover": "#ffdb29",
+        "primaryActive": "#eac300",
+        "primarySoft": "#3d3619",
+        "primaryTint": "rgba(255, 214, 10, 0.16)",
+        "planPremium": "#5cc8ff",
+        "planPremiumSoft": "#233440",
+        "planUltra": "#d0a5ff",
+        "planUltraSoft": "#352f40",
+        "planMod": "#ff9ecf",
+        "planModSoft": "#3d2d39",
+        "onPrimary": "#18181c",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(255, 255, 255, 0.04)",
+        "overlayMedium": "rgba(255, 255, 255, 0.07)",
+        "overlayHeavy": "#3a3a46",
+        "controlGlass": "#26262e",
+        "controlGlassActive": "#2f2f39",
+        "inputGlass": "#1f1f25"
+      },
+      "action": [
+        "#ffd60a",
+        "#ffd60a"
+      ],
+      "progress": [
+        "#ffd60a",
+        "#ffd60a"
+      ],
+      "strip": [
+        "#7d6c00",
+        "#695c00",
+        "#5f5400"
+      ],
+      "aurora": [
+        "rgba(255, 214, 10, 0.3)",
+        "rgba(255, 214, 10, 0.1)",
+        "rgba(255, 214, 10, 0)"
+      ]
+    },
+    "light": {
+      "colors": {
+        "background": "#f6f6f1",
+        "backgroundSecondary": "#fafaf6",
+        "backgroundTertiary": "#eeeee7",
+        "surface": "#ffffff",
+        "surface2": "#f0f0ea",
+        "surface3": "#e6e6de",
+        "surface4": "#d2d2c8",
+        "border": "#e6e6de",
+        "borderLight": "#d2d2c8",
+        "borderStrong": "#d2d2c8",
+        "divider": "#e6e6de",
+        "textPrimary": "#18181c",
+        "textSecondary": "#4a4a55",
+        "textTertiary": "#6a6a78",
+        "textDisabled": "#a8a8b4",
+        "error": "#c9302d",
+        "errorBg": "#fdecec",
+        "warning": "#8f6200",
+        "warningBg": "#fbf1d9",
+        "primary": "#736400",
+        "primaryHover": "#927f00",
+        "primaryActive": "#544900",
+        "primarySoft": "#e6e4d4",
+        "primaryTint": "rgba(115, 100, 0, 0.1)",
+        "planPremium": "#0074b1",
+        "planPremiumSoft": "#e8f7ff",
+        "planUltra": "#8e37ff",
+        "planUltraSoft": "#f8f2ff",
+        "planMod": "#da0061",
+        "planModSoft": "#fff1f8",
+        "onPrimary": "#ffffff",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(24, 24, 28, 0.04)",
+        "overlayMedium": "rgba(24, 24, 28, 0.07)",
+        "overlayHeavy": "#d2d2c8",
+        "controlGlass": "#f0f0ea",
+        "controlGlassActive": "#e6e6de",
+        "inputGlass": "#ffffff"
+      },
+      "action": [
+        "#ffd60a",
+        "#ffd60a"
+      ],
+      "progress": [
+        "#968000",
+        "#968000"
+      ],
+      "strip": [
+        "#7d6c00",
+        "#695c00",
+        "#5f5400"
+      ],
+      "aurora": [
+        "rgba(255, 214, 10, 0.22)",
+        "rgba(255, 214, 10, 0.08)",
+        "rgba(255, 214, 10, 0)"
+      ]
+    }
+  },
+  {
+    "id": "violet",
+    "nameKey": "settings.colorThemeNames.violet",
+    "minRank": 3,
+    "dark": {
+      "colors": {
+        "background": "#18181c",
+        "backgroundSecondary": "#1c1c21",
+        "backgroundTertiary": "#212127",
+        "surface": "#1f1f25",
+        "surface2": "#26262e",
+        "surface3": "#2f2f39",
+        "surface4": "#3a3a46",
+        "border": "#2a2a33",
+        "borderLight": "#3a3a46",
+        "borderStrong": "#3a3a46",
+        "divider": "#2a2a33",
+        "textPrimary": "#f2f2f5",
+        "textSecondary": "#b4b4c0",
+        "textTertiary": "#9090a0",
+        "textDisabled": "#5a5a68",
+        "error": "#f25f5c",
+        "errorBg": "#351717",
+        "warning": "#e0b45f",
+        "warningBg": "#3a2f15",
+        "primary": "#a27cfa",
+        "primaryHover": "#b799fb",
+        "primaryActive": "#8d5ff9",
+        "primarySoft": "#2e2840",
+        "primaryTint": "rgba(162, 124, 250, 0.16)",
+        "planPremium": "#5cc8ff",
+        "planPremiumSoft": "#233440",
+        "planUltra": "#ff9ecf",
+        "planUltraSoft": "#3d2d39",
+        "planMod": "#ffc15e",
+        "planModSoft": "#3d3327",
+        "onPrimary": "#18181c",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(255, 255, 255, 0.04)",
+        "overlayMedium": "rgba(255, 255, 255, 0.07)",
+        "overlayHeavy": "#3a3a46",
+        "controlGlass": "#26262e",
+        "controlGlassActive": "#2f2f39",
+        "inputGlass": "#1f1f25"
+      },
+      "action": [
+        "#b9f500",
+        "#b9f500"
+      ],
+      "progress": [
+        "#8a59fa",
+        "#8a59fa"
+      ],
+      "strip": [
+        "#723bfa",
+        "#662cfa",
+        "#4e0efa"
+      ],
+      "aurora": [
+        "rgba(114, 59, 250, 0.3)",
+        "rgba(114, 59, 250, 0.1)",
+        "rgba(114, 59, 250, 0)"
+      ]
+    },
+    "light": {
+      "colors": {
+        "background": "#f6f6f1",
+        "backgroundSecondary": "#fafaf6",
+        "backgroundTertiary": "#eeeee7",
+        "surface": "#ffffff",
+        "surface2": "#f0f0ea",
+        "surface3": "#e6e6de",
+        "surface4": "#d2d2c8",
+        "border": "#e6e6de",
+        "borderLight": "#d2d2c8",
+        "borderStrong": "#d2d2c8",
+        "divider": "#e6e6de",
+        "textPrimary": "#18181c",
+        "textSecondary": "#4a4a55",
+        "textTertiary": "#6a6a78",
+        "textDisabled": "#a8a8b4",
+        "error": "#c9302d",
+        "errorBg": "#fdecec",
+        "warning": "#8f6200",
+        "warningBg": "#fbf1d9",
+        "primary": "#6e36fa",
+        "primaryHover": "#8454fb",
+        "primaryActive": "#5818f9",
+        "primarySoft": "#e6dff2",
+        "primaryTint": "rgba(110, 54, 250, 0.1)",
+        "planPremium": "#0074b1",
+        "planPremiumSoft": "#e8f7ff",
+        "planUltra": "#da0061",
+        "planUltraSoft": "#fff1f8",
+        "planMod": "#9f6200",
+        "planModSoft": "#fff6e8",
+        "onPrimary": "#ffffff",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(24, 24, 28, 0.04)",
+        "overlayMedium": "rgba(24, 24, 28, 0.07)",
+        "overlayHeavy": "#d2d2c8",
+        "controlGlass": "#f0f0ea",
+        "controlGlassActive": "#e6e6de",
+        "inputGlass": "#ffffff"
+      },
+      "action": [
+        "#b9f500",
+        "#b9f500"
+      ],
+      "progress": [
+        "#723bfa",
+        "#723bfa"
+      ],
+      "strip": [
+        "#723bfa",
+        "#662cfa",
+        "#4e0efa"
+      ],
+      "aurora": [
+        "rgba(114, 59, 250, 0.22)",
+        "rgba(114, 59, 250, 0.08)",
+        "rgba(114, 59, 250, 0)"
+      ]
+    }
+  },
+  {
+    "id": "orange",
+    "nameKey": "settings.colorThemeNames.orange",
+    "minRank": 3,
+    "dark": {
+      "colors": {
+        "background": "#18181c",
+        "backgroundSecondary": "#1c1c21",
+        "backgroundTertiary": "#212127",
+        "surface": "#1f1f25",
+        "surface2": "#26262e",
+        "surface3": "#2f2f39",
+        "surface4": "#3a3a46",
+        "border": "#2a2a33",
+        "borderLight": "#3a3a46",
+        "borderStrong": "#3a3a46",
+        "divider": "#2a2a33",
+        "textPrimary": "#f2f2f5",
+        "textSecondary": "#b4b4c0",
+        "textTertiary": "#9090a0",
+        "textDisabled": "#5a5a68",
+        "error": "#f25f5c",
+        "errorBg": "#351717",
+        "warning": "#e0b45f",
+        "warningBg": "#3a2f15",
+        "primary": "#ff6b1a",
+        "primaryHover": "#ff7f39",
+        "primaryActive": "#fa5900",
+        "primarySoft": "#3d251c",
+        "primaryTint": "rgba(255, 107, 26, 0.16)",
+        "planPremium": "#5cc8ff",
+        "planPremiumSoft": "#233440",
+        "planUltra": "#d0a5ff",
+        "planUltraSoft": "#352f40",
+        "planMod": "#ff9ecf",
+        "planModSoft": "#3d2d39",
+        "onPrimary": "#18181c",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(255, 255, 255, 0.04)",
+        "overlayMedium": "rgba(255, 255, 255, 0.07)",
+        "overlayHeavy": "#3a3a46",
+        "controlGlass": "#26262e",
+        "controlGlassActive": "#2f2f39",
+        "inputGlass": "#1f1f25"
+      },
+      "action": [
+        "#b9f500",
+        "#b9f500"
+      ],
+      "progress": [
+        "#ff6b1a",
+        "#ff6b1a"
+      ],
+      "strip": [
+        "#c44400",
+        "#a63800",
+        "#973200"
+      ],
+      "aurora": [
+        "rgba(255, 107, 26, 0.3)",
+        "rgba(255, 107, 26, 0.1)",
+        "rgba(255, 107, 26, 0)"
+      ]
+    },
+    "light": {
+      "colors": {
+        "background": "#f6f6f1",
+        "backgroundSecondary": "#fafaf6",
+        "backgroundTertiary": "#eeeee7",
+        "surface": "#ffffff",
+        "surface2": "#f0f0ea",
+        "surface3": "#e6e6de",
+        "surface4": "#d2d2c8",
+        "border": "#e6e6de",
+        "borderLight": "#d2d2c8",
+        "borderStrong": "#d2d2c8",
+        "divider": "#e6e6de",
+        "textPrimary": "#18181c",
+        "textSecondary": "#4a4a55",
+        "textTertiary": "#6a6a78",
+        "textDisabled": "#a8a8b4",
+        "error": "#c9302d",
+        "errorBg": "#fdecec",
+        "warning": "#8f6200",
+        "warningBg": "#fbf1d9",
+        "primary": "#b03c00",
+        "primaryHover": "#cf4600",
+        "primaryActive": "#913200",
+        "primarySoft": "#eee0d4",
+        "primaryTint": "rgba(176, 60, 0, 0.1)",
+        "planPremium": "#0074b1",
+        "planPremiumSoft": "#e8f7ff",
+        "planUltra": "#8e37ff",
+        "planUltraSoft": "#f8f2ff",
+        "planMod": "#da0061",
+        "planModSoft": "#fff1f8",
+        "onPrimary": "#ffffff",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(24, 24, 28, 0.04)",
+        "overlayMedium": "rgba(24, 24, 28, 0.07)",
+        "overlayHeavy": "#d2d2c8",
+        "controlGlass": "#f0f0ea",
+        "controlGlassActive": "#e6e6de",
+        "inputGlass": "#ffffff"
+      },
+      "action": [
+        "#b9f500",
+        "#b9f500"
+      ],
+      "progress": [
+        "#e25000",
+        "#e25000"
+      ],
+      "strip": [
+        "#c44400",
+        "#a63800",
+        "#973200"
+      ],
+      "aurora": [
+        "rgba(255, 107, 26, 0.22)",
+        "rgba(255, 107, 26, 0.08)",
+        "rgba(255, 107, 26, 0)"
+      ]
+    }
+  },
+  {
+    "id": "rose",
+    "nameKey": "settings.colorThemeNames.rose",
+    "minRank": 3,
+    "dark": {
+      "colors": {
+        "background": "#18181c",
+        "backgroundSecondary": "#1c1c21",
+        "backgroundTertiary": "#212127",
+        "surface": "#1f1f25",
+        "surface2": "#26262e",
+        "surface3": "#2f2f39",
+        "surface4": "#3a3a46",
+        "border": "#2a2a33",
+        "borderLight": "#3a3a46",
+        "borderStrong": "#3a3a46",
+        "divider": "#2a2a33",
+        "textPrimary": "#f2f2f5",
+        "textSecondary": "#b4b4c0",
+        "textTertiary": "#9090a0",
+        "textDisabled": "#5a5a68",
+        "error": "#f25f5c",
+        "errorBg": "#351717",
+        "warning": "#e0b45f",
+        "warningBg": "#3a2f15",
+        "primary": "#ff4fa0",
+        "primaryHover": "#ff6eb1",
+        "primaryActive": "#ff308f",
+        "primarySoft": "#3d2131",
+        "primaryTint": "rgba(255, 79, 160, 0.16)",
+        "planPremium": "#5cc8ff",
+        "planPremiumSoft": "#233440",
+        "planUltra": "#d0a5ff",
+        "planUltraSoft": "#352f40",
+        "planMod": "#ffc15e",
+        "planModSoft": "#3d3327",
+        "onPrimary": "#18181c",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(255, 255, 255, 0.04)",
+        "overlayMedium": "rgba(255, 255, 255, 0.07)",
+        "overlayHeavy": "#3a3a46",
+        "controlGlass": "#26262e",
+        "controlGlassActive": "#2f2f39",
+        "inputGlass": "#1f1f25"
+      },
+      "action": [
+        "#b9f500",
+        "#b9f500"
+      ],
+      "progress": [
+        "#ff4fa0",
+        "#ff4fa0"
+      ],
+      "strip": [
+        "#db0062",
+        "#bd0056",
+        "#a9004e"
+      ],
+      "aurora": [
+        "rgba(255, 79, 160, 0.3)",
+        "rgba(255, 79, 160, 0.1)",
+        "rgba(255, 79, 160, 0)"
+      ]
+    },
+    "light": {
+      "colors": {
+        "background": "#f6f6f1",
+        "backgroundSecondary": "#fafaf6",
+        "backgroundTertiary": "#eeeee7",
+        "surface": "#ffffff",
+        "surface2": "#f0f0ea",
+        "surface3": "#e6e6de",
+        "surface4": "#d2d2c8",
+        "border": "#e6e6de",
+        "borderLight": "#d2d2c8",
+        "borderStrong": "#d2d2c8",
+        "divider": "#e6e6de",
+        "textPrimary": "#18181c",
+        "textSecondary": "#4a4a55",
+        "textTertiary": "#6a6a78",
+        "textDisabled": "#a8a8b4",
+        "error": "#c9302d",
+        "errorBg": "#fdecec",
+        "warning": "#8f6200",
+        "warningBg": "#fbf1d9",
+        "primary": "#c20058",
+        "primaryHover": "#e10066",
+        "primaryActive": "#a3004a",
+        "primarySoft": "#f0d8df",
+        "primaryTint": "rgba(194, 0, 88, 0.1)",
+        "planPremium": "#0074b1",
+        "planPremiumSoft": "#e8f7ff",
+        "planUltra": "#8e37ff",
+        "planUltraSoft": "#f8f2ff",
+        "planMod": "#9f6200",
+        "planModSoft": "#fff6e8",
+        "onPrimary": "#ffffff",
+        "onAction": "#18181c",
+        "overlayLight": "rgba(24, 24, 28, 0.04)",
+        "overlayMedium": "rgba(24, 24, 28, 0.07)",
+        "overlayHeavy": "#d2d2c8",
+        "controlGlass": "#f0f0ea",
+        "controlGlassActive": "#e6e6de",
+        "inputGlass": "#ffffff"
+      },
+      "action": [
+        "#b9f500",
+        "#b9f500"
+      ],
+      "progress": [
+        "#ff0976",
+        "#ff0976"
+      ],
+      "strip": [
+        "#db0062",
+        "#bd0056",
+        "#a9004e"
+      ],
+      "aurora": [
+        "rgba(255, 79, 160, 0.22)",
+        "rgba(255, 79, 160, 0.08)",
+        "rgba(255, 79, 160, 0)"
+      ]
+    }
+  }
+]
