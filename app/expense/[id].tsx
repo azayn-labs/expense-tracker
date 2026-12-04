@@ -8,8 +8,8 @@ import { useSession } from '../../src/ui/SessionProvider';
 import { offerUndo } from '../../src/ui/undo';
 
 export default function ExpenseScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { uid, expenses, categories, members, add, edit, move, remove, familyState } = useSession();
+  const { id, pocketId } = useLocalSearchParams<{ id: string; pocketId?: string }>();
+  const { uid, expenses, categories, members, pockets, add, edit, move, remove, familyState } = useSession();
   const { space } = useSpace();
   // Held for the life of the screen, so a move or sync underneath does not swap the form out.
   const [initial] = useState(() => expenses.find((e) => e.id === id));
@@ -23,6 +23,8 @@ export default function ExpenseScreen() {
       today={todayLocal(new Date())}
       lastCategoryId={expenses.find((e) => e.createdBy === uid)?.categoryId}
       categories={categories}
+      pockets={pockets}
+      presetPocketId={pocketId}
       members={members}
       onSave={(input) => {
         if (initial) edit(initial, input);

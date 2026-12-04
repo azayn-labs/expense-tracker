@@ -1,5 +1,5 @@
 import {
-  collection, doc, getDocFromServer, getFirestore, onSnapshot, writeBatch,
+  collection, deleteField, doc, getDocFromServer, getFirestore, onSnapshot, writeBatch,
 } from '@react-native-firebase/firestore';
 import type { Write } from '../domain/documents';
 import type { Snap } from './session';
@@ -21,7 +21,10 @@ export async function commit(writes: Write[]): Promise<void> {
     const ref = doc(db, w.path);
     if (w.op === 'set') batch.set(ref, w.data as Record<string, unknown>);
     else if (w.op === 'merge') batch.set(ref, w.data as Record<string, unknown>, { merge: true });
-    else if (w.op === 'update') batch.update(ref, w.data as Record<string, never>);
+    else if (w.op === 'update') {
+      const removed = Object.fromEntries((w.remove ?? []).map((field) => [field, deleteField()]));
+      batch.update(ref, { ...w.data, ...removed } as Record<string, never>);
+    }
     else batch.delete(ref);
   }
   return batch.commit();

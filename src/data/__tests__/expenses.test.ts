@@ -39,3 +39,17 @@ test('delete and restore set deletedAt', () => {
   expect(commit.mock.calls[0][0][0]).toMatchObject({ path: 'families/f1/expenses/e1', data: { deletedAt: 500 } });
   expect(commit.mock.calls[1][0][0]).toMatchObject({ path: 'users/me/privateExpenses/e1', data: { deletedAt: null } });
 });
+
+test('an expense paid from a pocket keeps it, and an edit can change or remove it', () => {
+  actions.add({ ...input, pocketId: 'groceries' });
+  expect(commit.mock.calls[0][0][0]).toMatchObject({ data: { pocketId: 'groceries' } });
+  actions.edit({ ...existing, pocketId: 'groceries' }, { ...input, pocketId: 'trip' });
+  expect(commit.mock.calls[1][0][0].data).toMatchObject({ pocketId: 'trip' });
+  actions.edit({ ...existing, pocketId: 'groceries' }, { ...input, pocketId: null });
+  expect(commit.mock.calls[2][0][0].data).toMatchObject({ pocketId: null });
+});
+
+test('an edit that does not mention a pocket leaves it alone', () => {
+  actions.edit({ ...existing, pocketId: 'groceries' }, { ...input, amountCents: 300 });
+  expect(commit.mock.calls[0][0][0].data).not.toHaveProperty('pocketId');
+});

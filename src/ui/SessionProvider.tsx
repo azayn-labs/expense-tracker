@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { hasPendingWrites, signInWithGoogle, watchUser, wipe } from '../data/auth';
 import { expenseActions } from '../data/expenses';
 import {
+  entries as entriesPath, pockets as pocketsPath, type SpacePath,
   categories as categoriesPath, familyDoc, memberDoc, members as membersPath, personalCategories, privateExpenses, sharedExpenses,
   userDoc,
 } from '../data/paths';
@@ -10,10 +11,12 @@ import { signOut } from '../data/signOut';
 import { commit, newId, watchCollection, watchDoc, type Doc } from '../data/store';
 import {
   acceptInviteWrites, addCategoryWrites, archiveCategoryWrites, archivePersonalCategoryWrites, createFamilyWrites,
-  enablePersonalSpaceWrites, inviteWrites, moveWithCategoryWrites, personalCategoryWrites, removeMemberWrites,
+  correctionWrites, deleteEntryWrites, editPocketWrites, enablePersonalSpaceWrites, incomeWrites, inviteWrites,
+  moveWithCategoryWrites, newPocketWrites, type PocketChanges, personalCategoryWrites, removeMemberWrites, transferIds, transferWrites,
   type ExpenseInput, type User, type Write,
 } from '../domain/documents';
 import { visibilityOf, type Category, type Expense, type Family, type Member, type Space, type Visibility } from '../domain/types';
+import { balance, type Entry, type Pocket } from '../domain/pockets';
 import { errorToShow } from './errors';
 import { useConfirm } from './useConfirm';
 import { Connecting, Onboarding, SignIn } from './Gate';
@@ -48,6 +51,18 @@ interface Session {
   acceptInvite: (familyId: string) => void;
   startPersonal: () => void;
   leave: () => void;
+  /** The current space's pockets (archived included) and entries. */
+  pockets: Pocket[];
+  entries: Entry[];
+  /** The other space's open pockets, as transfer targets (empty when that space cannot be used). */
+  otherSpacePockets: Pocket[];
+  createPocket: (p: Pick<Pocket, 'name' | 'kind' | 'monthlyLimitCents' | 'goalCents' | 'goalDate'>) => void;
+  editPocket: (id: string, changes: PocketChanges) => void;
+  addIncome: (pocketId: string, amountCents: number, date: string, note: string) => void;
+  /** `from` is always in the current space; `to` may be in either. */
+  transfer: (fromPocketId: string, to: { space: Space; pocketId: string }, amountCents: number, date: string, note: string) => void;
+  deleteEntry: (entry: Entry) => void;
+  correctBalance: (pocketId: string, realCents: number) => void;
 }
 
 const Context = createContext<Session | null>(null);
@@ -183,6 +198,14 @@ function ReadySession({ user, userSnap, familyState, familyId, personal, error, 
   const memberDocs = useDocs(familyId ? membersPath(familyId) : null, fail);
   const { docs: mine, load: mineLoad } = useDocsLoad(privateExpenses(user.uid), fail);
   const personalCategoryDocs = useDocs(personal ? personalCategories(user.uid) : null, fail);
+  // Pockets of both spaces (the other one as transfer targets); entries only for the space on screen.
+  const familyPath: SpacePath = { space: 'family', fid: familyId, uid: user.uid };
+  const personalPath: SpacePath = { space: 'personal', fid: familyId, uid: user.uid };
+  const familyPocketDocs = useDocs(familyId ? pocketsPath(familyPath) : null, fail);
+  const personalPocketDocs = useDocs(personal ? pocketsPath(personalPath) : null, fail);
+  const currentPath = space === 'family' ? familyPath : personalPath;
+  const spaceUsable = space === 'family' ? familyId !== null : personal;
+  const entryDocs = useDocs(spaceUsable ? entriesPath(currentPath) : null, fail);
 
   const toCategory = (d: Doc) => ({ ...d.data, id: d.id }) as Category;
   const familyCategories = familyCategoryDocs.map(toCategory);
@@ -206,6 +229,13 @@ function ReadySession({ user, userSnap, familyState, familyId, personal, error, 
     if (!id) throw new Error('Not in a family');
     return id;
   };
+
+  const toPocket = (d: Doc) => ({ ...d.data, id: d.id }) as Pocket;
+  const familyPockets = familyPocketDocs.map(toPocket);
+  const personalPockets = personalPocketDocs.map(toPocket);
+  const currentEntries = entryDocs.map((d) => ({ ...d.data, id: d.id, pending: d.pending }) as Entry);
+  const otherPath = space === 'family' ? personalPath : familyPath;
+  const myName = memberDocs.find((d) => d.id === user.uid)?.data?.name ?? user.name;
 
   const value: Session = {
     uid: user.uid,
@@ -235,6 +265,26 @@ function ReadySession({ user, userSnap, familyState, familyId, personal, error, 
     acceptInvite: (fid) => write(acceptInviteWrites(fid, user)),
     startPersonal: () => write(enablePersonalSpaceWrites(user.uid, familyCategories, mine.map((d) => d.data.categoryId as string))),
     leave,
+    pockets: space === 'family' ? familyPockets : personalPockets,
+    entries: currentEntries,
+    otherSpacePockets: (space === 'family' ? personalPockets : (familyId ? familyPockets : [])).filter((p) => !p.archived),
+    createPocket: (p) => write(newPocketWrites(currentPath, newId(), p, user.uid, Date.now())),
+    editPocket: (id, changes) => write(editPocketWrites(currentPath, id, changes)),
+    addIncome: (pocketId, cents, date, note) => write(incomeWrites(currentPath, newId(), pocketId, cents, date, note, user.uid, Date.now())),
+    transfer: (fromPocketId, to, cents, date, note) => {
+      const pools = { family: familyPockets, personal: personalPockets };
+      const from = pools[space].find((p) => p.id === fromPocketId);
+      const target = pools[to.space].find((p) => p.id === to.pocketId);
+      if (!from || !target) return;
+      write(transferWrites(
+        { s: currentPath, pocketId: from.id, name: from.name },
+        { s: to.space === space ? currentPath : otherPath, pocketId: target.id, name: target.name },
+        transferIds(newId()), cents, date, note, user.uid, myName, Date.now(),
+      ));
+    },
+    deleteEntry: (entry) => write(deleteEntryWrites(entry, currentPath, otherPath)),
+    correctBalance: (pocketId, realCents) =>
+      write(correctionWrites(currentPath, newId(), pocketId, balance(pocketId, currentEntries, current), realCents, user.uid, Date.now())),
   };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 import { addDays } from '../domain/dates';
 import type { ExpenseInput } from '../domain/documents';
 import { parseAmount } from '../domain/money';
+import type { Pocket } from '../domain/pockets';
 import { spaceOf, visibilityOf, type Category, type Expense, type Member, type Space } from '../domain/types';
 import { Button, Chip, inputStyle, Section } from './controls';
 import { categoryIcon } from './categoryIcons';
@@ -20,6 +21,10 @@ interface Props {
   lastCategoryId?: string;
   members: Member[];
   categories: Category[];
+  /** The space's pockets, archived included (an archived one already on the expense still shows). */
+  pockets?: Pocket[];
+  /** Opened from a pocket: that pocket is chosen. */
+  presetPocketId?: string;
   onSave: (input: ExpenseInput) => void;
   onDelete?: () => void;
   onMove?: (to: Space) => void;
@@ -29,7 +34,7 @@ interface Props {
 
 const editableAmount = (cents: number) => `${Math.floor(Math.abs(cents) / 100)},${String(Math.abs(cents) % 100).padStart(2, '0')}`;
 
-export function ExpenseForm({ space, initial, uid, today, lastCategoryId, members, categories, onSave, onDelete, onMove, canMoveToFamily = true }: Props) {
+export function ExpenseForm({ space, initial, uid, today, lastCategoryId, members, categories, pockets = [], presetPocketId, onSave, onDelete, onMove, canMoveToFamily = true }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const readOnly = initial !== undefined && initial.createdBy !== uid;
@@ -38,6 +43,7 @@ export function ExpenseForm({ space, initial, uid, today, lastCategoryId, member
   const [date, setDate] = useState(initial?.date ?? today);
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? lastCategoryId ?? categories[0]?.id ?? 'other');
   const [note, setNote] = useState(initial?.note ?? '');
+  const [pocketId, setPocketId] = useState<string | null>(initial?.pocketId ?? presetPocketId ?? null);
   const [paidBy, setPaidBy] = useState(initial?.paidBy ?? uid);
   const visibility = initial?.visibility ?? visibilityOf(space);
   const [confirmMove, setConfirmMove] = useState(false);
@@ -50,6 +56,7 @@ export function ExpenseForm({ space, initial, uid, today, lastCategoryId, member
       date, categoryId, note: note.trim(),
       paidBy: visibility === 'private' ? uid : paidBy,
       visibility,
+      pocketId,
     });
   };
 
@@ -99,6 +106,15 @@ export function ExpenseForm({ space, initial, uid, today, lastCategoryId, member
             <Chip key={c.id} label={c.name} icon={categoryIcon(c.id)} selected={c.id === categoryId} disabled={readOnly} onPress={() => setCategoryId(c.id)} />
           ))}
         </Section>
+
+        {pockets.some((p) => !p.archived || p.id === pocketId) && (
+          <Section title="Pocket">
+            <Chip label="None" selected={pocketId === null} disabled={readOnly} onPress={() => setPocketId(null)} />
+            {pockets.filter((p) => !p.archived || p.id === pocketId).map((p) => (
+              <Chip key={p.id} label={p.name} icon={p.kind === 'savings' ? 'trophy-outline' : 'albums-outline'} selected={p.id === pocketId} disabled={readOnly} onPress={() => setPocketId(p.id)} />
+            ))}
+          </Section>
+        )}
 
         {visibility === 'shared' && (
           <Section title="Paid by">

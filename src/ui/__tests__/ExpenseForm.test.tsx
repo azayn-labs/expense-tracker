@@ -14,6 +14,10 @@ const base = {
   uid: 'me', today: '2027-02-10', lastCategoryId: 'travel',
   members: [{ uid: 'me', name: 'You', email: '', active: true }, { uid: 'ana', name: 'Ana', email: '', active: true }],
   categories: [{ id: 'food', name: 'Food', archived: false }, { id: 'travel', name: 'Travel', archived: false }],
+  pockets: [
+    { id: 'groceries', name: 'Groceries', kind: 'spending' as const, archived: false, createdBy: 'me', createdAt: 1 },
+    { id: 'old', name: 'Old', kind: 'spending' as const, archived: true, createdBy: 'me', createdAt: 1 },
+  ],
 };
 const amount = () => screen.getByLabelText('Amount');
 const save = () => screen.getByRole('button', { name: 'Save' });
@@ -39,7 +43,7 @@ test('saves with today, the last used category and shared as defaults', async ()
   await fireEvent.changeText(amount(), '12,50');
   await fireEvent.press(save());
   expect(onSave).toHaveBeenCalledWith({
-    amountCents: 1250, date: '2027-02-10', categoryId: 'travel', note: '', paidBy: 'me', visibility: 'shared',
+    amountCents: 1250, date: '2027-02-10', categoryId: 'travel', note: '', paidBy: 'me', visibility: 'shared', pocketId: null,
   });
 });
 
@@ -174,4 +178,30 @@ test('editing does not claim a destination', async () => {
 test('without a family there is nowhere to move to', async () => {
   await renderThemed(<ExpenseForm {...base} space="personal" initial={mine('private')} canMoveToFamily={false} onSave={jest.fn()} onMove={jest.fn()} />);
   expect(screen.queryByRole('button', { name: 'Move to Family' })).toBeNull();
+});
+
+test('a Pocket row lists open pockets with None chosen; the chosen pocket is saved', async () => {
+  const onSave = jest.fn();
+  await renderThemed(<ExpenseForm {...base} onSave={onSave} />);
+  expect(screen.getByRole('button', { name: 'None' })).toBeSelected();
+  expect(screen.queryByRole('button', { name: 'Old' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Groceries' }));
+  await fireEvent.changeText(amount(), '4');
+  await fireEvent.press(save());
+  expect(onSave.mock.calls[0][0]).toMatchObject({ pocketId: 'groceries' });
+});
+
+test('opened from a pocket, that pocket is already chosen', async () => {
+  await renderThemed(<ExpenseForm {...base} presetPocketId="groceries" onSave={jest.fn()} />);
+  expect(screen.getByRole('button', { name: 'Groceries' })).toBeSelected();
+});
+
+test('an archived pocket already on the expense still shows', async () => {
+  await renderThemed(<ExpenseForm {...base} initial={{ ...mine('shared'), pocketId: 'old' }} onSave={jest.fn()} />);
+  expect(screen.getByRole('button', { name: 'Old' })).toBeSelected();
+});
+
+test('without pockets there is no Pocket row', async () => {
+  await renderThemed(<ExpenseForm {...base} pockets={[]} onSave={jest.fn()} />);
+  expect(screen.queryByText('Pocket')).toBeNull();
 });

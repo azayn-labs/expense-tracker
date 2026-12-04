@@ -9,3 +9,15 @@ export const members = (fid: string) => `families/${fid}/members`;
 export const categories = (fid: string) => `families/${fid}/categories`;
 export const personalCategories = (uid: string) => `users/${uid}/categories`;
 export const personalCategoryDoc = (uid: string, id: string) => `users/${uid}/categories/${id}`;
+
+/** Where a space's records live: the family space needs the family id, the personal space the user id. */
+export interface SpacePath { space: 'family' | 'personal'; fid: string | null; uid: string }
+const spaceRoot = (s: SpacePath) => {
+  if (s.space === 'personal') return `users/${s.uid}`;
+  if (!s.fid) throw new Error('Not in a family');
+  return `families/${s.fid}`;
+};
+export const pockets = (s: SpacePath) => `${spaceRoot(s)}/pockets`;
+export const pocketDoc = (s: SpacePath, id: string) => `${spaceRoot(s)}/pockets/${id}`;
+export const entries = (s: SpacePath) => `${spaceRoot(s)}/entries`;
+export const entryDoc = (s: SpacePath, id: string) => `${spaceRoot(s)}/entries/${id}`;

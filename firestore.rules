@@ -84,6 +84,82 @@ service cloud.firestore {
         && (!('personalSpace' in d) || 'personalSpace' in before || mayStartPersonal(before));
     }
 
+    // ---- Pockets and entries (phase 3). `root` is the space's document path: families/{fid} or users/{uid}. ----
+    function validPocket(d) {
+      return d.keys().hasOnly(['name', 'kind', 'monthlyLimitCents', 'goalCents', 'goalDate', 'archived', 'createdBy', 'createdAt'])
+        && d.keys().hasAll(['name', 'kind', 'archived', 'createdBy', 'createdAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.kind in ['spending', 'savings'] && d.archived is bool && d.createdAt is number
+        && (!('monthlyLimitCents' in d) || (d.monthlyLimitCents is int && d.monthlyLimitCents > 0 && d.monthlyLimitCents <= 100000000))
+        && (!('goalCents' in d) || (d.goalCents is int && d.goalCents > 0 && d.goalCents <= 100000000))
+        && (!('goalDate' in d) || (d.goalDate is string && d.goalDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')));
+    }
+    function createsPocket() {
+      return validPocket(request.resource.data) && request.resource.data.createdBy == request.auth.uid && request.resource.data.archived == false;
+    }
+    // A pocket whose creator was removed from the family passes to the family owner to manage.
+    function ownerManagesPocket(fid) {
+      let creator = resource.data.createdBy;
+      return validPocket(request.resource.data) && isOwner(fid)
+        && exists(memberPath(fid, creator)) && get(memberPath(fid, creator)).data.active == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'monthlyLimitCents', 'goalCents', 'goalDate', 'archived']);
+    }
+    function editsPocket() {
+      return validPocket(request.resource.data) && resource.data.createdBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'monthlyLimitCents', 'goalCents', 'goalDate', 'archived']);
+    }
+    // Paths are built segment by segment (a variable inserted into a path is one segment), and without `a ? b : c`
+    // inside &&/|| chains, which the rules engine mis-evaluates. `fam` says which space; `owner` is the family id or
+    // the user id.
+    function pocketExists(fam, owner, pid) {
+      return (fam && exists(/databases/$(database)/documents/families/$(owner)/pockets/$(pid)))
+        || (!fam && exists(/databases/$(database)/documents/users/$(owner)/pockets/$(pid)));
+    }
+    function entryExistsAfter(fid, eid) {
+      return existsAfter(/databases/$(database)/documents/families/$(fid)/entries/$(eid))
+        || existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/entries/$(eid));
+    }
+    // A transfer's halves are {transferId}_out and {transferId}_in, in the family space or the writer's own.
+    function bothHalvesAfter(fid, tid) {
+      return entryExistsAfter(fid, tid + '_out') && entryExistsAfter(fid, tid + '_in');
+    }
+    function noHalvesAfter(fid, tid) {
+      return !entryExistsAfter(fid, tid + '_out') && !entryExistsAfter(fid, tid + '_in');
+    }
+    function validEntry(fam, owner, id) {
+      let d = request.resource.data;
+      let isTransfer = d.kind in ['transferOut', 'transferIn'];
+      let noTransferFields = !('transferId' in d) && !('fromName' in d) && !('toName' in d);
+      return d.keys().hasOnly(['kind', 'pocketId', 'amountCents', 'date', 'note', 'createdBy', 'createdAt', 'transferId', 'fromName', 'toName'])
+        && d.keys().hasAll(['kind', 'pocketId', 'amountCents', 'date', 'note', 'createdBy', 'createdAt'])
+        && d.kind in ['income', 'transferOut', 'transferIn', 'correction']
+        && d.amountCents is int && d.amountCents != 0 && d.amountCents >= -100000000 && d.amountCents <= 100000000
+        && (d.kind == 'correction' || d.amountCents > 0)
+        && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.note is string && d.note.size() <= 500
+        && d.createdBy == request.auth.uid && d.createdAt is number
+        && pocketExists(fam, owner, d.pocketId)
+        && ((!isTransfer && noTransferFields)
+          || (d.kind == 'transferOut' && d.transferId is string && id == d.transferId + '_out')
+          || (d.kind == 'transferIn' && d.transferId is string && id == d.transferId + '_in'))
+        // The family half of a cross-space transfer names only a person, never a personal pocket.
+        && (!fam || (d.kind == 'transferIn' && !('toName' in d)) || (d.kind != 'transferIn' && !('fromName' in d)))
+        // ...and carries no note: the note was written in the personal space.
+        && (!fam || (!('fromName' in d) && !('toName' in d)) || d.note == '');
+    }
+    function hasPartnerAfter(fid, id) {
+      let d = request.resource.data;
+      return !(d.kind in ['transferOut', 'transferIn']) || bothHalvesAfter(fid, d.transferId);
+    }
+    // Deleting a transfer half needs its partner gone in the same batch.
+    function partnerGoneAfter(fid, id) {
+      let d = resource.data;
+      return !('transferId' in d) || noHalvesAfter(fid, d.transferId);
+    }
+    function pocketIn(fam, owner, d) {
+      return !('pocketId' in d) || d.pocketId == null || (d.pocketId is string && pocketExists(fam, owner, d.pocketId));
+    }
+
     match /users/{uid} {
       allow get: if isSelf(uid);
       allow create, update: if isSelf(uid) && validUserRecord();
@@ -97,6 +173,19 @@ service cloud.firestore {
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
           && request.resource.data.archived is bool;
+      }
+
+      match /pockets/{pid} {
+        allow read: if isSelf(uid);
+        allow create: if isSelf(uid) && hasSpace(uid) && createsPocket();
+        allow update: if isSelf(uid) && editsPocket();
+      }
+      match /entries/{id} {
+        allow read: if isSelf(uid);
+        allow create: if isSelf(uid) && hasSpace(uid) && validEntry(false, uid, id)
+          && hasPartnerAfter(get(userPath(uid)).data.get('familyId', '-'), id);
+        allow delete: if isSelf(uid) && resource.data.createdBy == request.auth.uid
+          && partnerGoneAfter(get(userPath(uid)).data.get('familyId', '-'), id);
       }
 
       match /privateExpenses/{id} {
@@ -150,13 +239,24 @@ service cloud.firestore {
           && request.resource.data.archived is bool;
       }
 
+      match /pockets/{pid} {
+        allow read: if isActive(fid);
+        allow create: if isActive(fid) && createsPocket();
+        allow update: if isActive(fid) && (editsPocket() || ownerManagesPocket(fid));
+      }
+      match /entries/{id} {
+        allow read: if isActive(fid);
+        allow create: if isActive(fid) && validEntry(true, fid, id) && hasPartnerAfter(fid, id);
+        allow delete: if isActive(fid) && resource.data.createdBy == request.auth.uid && partnerGoneAfter(fid, id);
+      }
+
       match /expenses/{id} {
         allow read: if isActive(fid);
-        allow create: if isActive(fid) && validExpense(request.resource.data)
+        allow create: if isActive(fid) && validExpense(request.resource.data) && pocketIn(true, fid, request.resource.data)
           && request.resource.data.createdBy == request.auth.uid
           && exists(memberPath(fid, request.resource.data.paidBy));
         allow update: if isActive(fid) && resource.data.createdBy == request.auth.uid
-          && validExpense(request.resource.data) && keepsOrigin()
+          && validExpense(request.resource.data) && keepsOrigin() && pocketIn(true, fid, request.resource.data)
           && (request.resource.data.paidBy == resource.data.paidBy
             || exists(memberPath(fid, request.resource.data.paidBy)));
         allow delete: if isActive(fid) && resource.data.createdBy == request.auth.uid;
@@ -165,7 +265,7 @@ service cloud.firestore {
 
     function validExpense(d) {
       let keys = ['amountCents', 'date', 'categoryId', 'note', 'paidBy', 'createdBy', 'createdAt', 'updatedAt', 'deletedAt'];
-      return d.keys().hasOnly(keys) && d.keys().hasAll(keys)
+      return d.keys().hasOnly(keys.concat(['pocketId'])) && d.keys().hasAll(keys)
         && d.amountCents is int && d.amountCents != 0
         && d.amountCents >= -100000000 && d.amountCents <= 100000000
         && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
@@ -176,7 +276,7 @@ service cloud.firestore {
         && (d.deletedAt == null || d.deletedAt is number);
     }
     function validPrivate(uid) {
-      return validExpense(request.resource.data)
+      return validExpense(request.resource.data) && pocketIn(false, uid, request.resource.data)
         && request.resource.data.createdBy == uid && request.resource.data.paidBy == uid;
     }
     function keepsOrigin() {

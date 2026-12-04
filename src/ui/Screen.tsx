@@ -11,7 +11,8 @@ import { column } from './theme';
 import { Text } from './Text';
 import { makeStyles, useTheme } from './ThemeProvider';
 
-export function Screen({ title, back, spaces, children }: { title: string; back?: boolean; spaces?: boolean; children: React.ReactNode }) {
+/** `right`: a header button after the title (such as Edit). */
+export function Screen({ title, back, spaces, right, children }: { title: string; back?: boolean; spaces?: boolean; right?: React.ReactNode; children: React.ReactNode }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -24,6 +25,7 @@ export function Screen({ title, back, spaces, children }: { title: string; back?
           </Pressable>
         )}
         <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>{title}</Text>
+        {right}
         {spaces && <SpaceToggle />}
       </View>
       {children}
