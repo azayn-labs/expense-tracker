@@ -3,7 +3,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Recurring expenses, income and transfers, marked fixed or variable. The phones book fixed ones on the due
-date. Variable ones wait in a "Due" list until the user confirms, adjusts or skips them.
+date. Variable ones wait in a "Due" list until the user confirms, adjusts or skips them. Any expense can be made
+recurring from the add form ("Repeat"), so most rules are set up while entering the first payment.
 
 **Architecture:**
 - **Rules:** each space gets a `recurring` collection. A rule carries a schedule and a cursor, `bookedThrough`: the
@@ -64,6 +65,16 @@ by the user), the recurring lines under "My calls", Data, Phones and Verificatio
   a stale cache does not produce refused batches.
 - **Reminders:** until phase 5 brings push, the reminder is the Due list on the Expenses tab, shown every time the app
   opens.
+- **Repeat from the expense form (user, 2026-12-04):**
+  - The add form, and the screen of an existing expense its creator added by hand (not one booked by a rule), get a
+    "Repeat" row: Off / Monthly / Weekly / Yearly.
+  - The schedule is derived from the expense's date: its day of the month, its weekday, or its `MM-DD`.
+  - When Repeat is on, a second row offers "Same amount, book it automatically" (fixed) or "Ask me to confirm the
+    amount" (variable).
+  - Saving writes the expense as an ordinary expense, plus a rule with the same amount, category, pocket and note.
+    The rule's `bookedThrough` is `max(expense date, today)`, so this month is not booked twice and earlier dates are
+    never filled in.
+  - Both are ordinary writes, so the rules need no exception for this.
 - **Removed creator:** no write is needed. The rules refuse bookings for a rule whose creator is not an active member.
   The UI shows "Stopped: {name} left the family", and the family owner may delete the rule.
 - **Editing and deleting:**
@@ -159,6 +170,8 @@ test('schedule text', () => {
   bookingWrites(rule: Rule, s: SpacePath, other: SpacePath, date: string, amountCents: number,
                 names: { from: string; to: string; person: string }, now: number): Write[]
   skipWrites(rule: Rule, s: SpacePath, date: string): Write[]
+  repeatSchedule(every: 'month' | 'week' | 'year', date: string): Schedule        // recurring.ts
+  ruleFromExpense(e: ExpenseInput, every: 'month' | 'week' | 'year', mode: RuleMode, today: string): RuleInput & { bookedThrough: string }
   ```
 
 - [ ] **Step 1: Write the failing tests**
@@ -177,7 +190,16 @@ test('schedule text', () => {
      `transferWrites`.
   7. **Variable confirmed:** `amountCents` passed in (an adjusted amount) is used instead of the rule's.
   8. **Skip:** `skipWrites` is only the cursor update.
-  9. **Edit:** `editRuleWrites(s, 'r1', { endDate: null, amountCents: 900 })` gives
+  9. **Repeat from an expense:**
+     - `repeatSchedule('month', '2027-03-31')` gives `{ every: 'month', day: 31 }`.
+     - `repeatSchedule('week', '2027-03-01')` gives `{ every: 'week', weekday: 1 }`.
+     - `repeatSchedule('year', '2027-03-01')` gives `{ every: 'year', monthDay: '03-01' }`.
+     - `ruleFromExpense` copies amount, category, pocket and note, with `startDate` = the expense date.
+     - Its `bookedThrough` is `max(date, today)`: an expense dated `2027-01-05` with today `2027-02-10` gives
+       `'2027-02-10'`.
+     - A refund (negative amount) cannot repeat: it throws.
+     - `newRuleWrites` accepts that `bookedThrough` when given.
+  10. **Edit:** `editRuleWrites(s, 'r1', { endDate: null, amountCents: 900 })` gives
      `{ op: 'update', data: { amountCents: 900 }, remove: ['endDate'] }`.
 - [ ] **Step 2:** Run `npx jest src/domain/__tests__/recurringWrites.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** Implement.
@@ -267,6 +289,8 @@ test('a recurring cross-space transfer from personal to family books with only t
   bookedNotice: number | null; dismissBookedNotice: () => void;
   createRule(r: RuleInput): void; editRule(id: string, c: RuleChanges): void; deleteRule(id: string): void;
   confirmDue(item: { rule: Rule; date: string }, amountCents: number): void; skipDue(item: { rule: Rule; date: string }): void;
+  addRepeating(input: ExpenseInput, every: 'month' | 'week' | 'year', mode: RuleMode): void   // expense + rule, one batch
+  repeatExpense(e: Expense, every: 'month' | 'week' | 'year', mode: RuleMode): void            // rule only
   ```
 
 - [ ] **Step 1: Write the failing `planBookings` tests**
@@ -291,8 +315,8 @@ test('a recurring cross-space transfer from personal to family books with only t
 
 **Files:**
 - Create: `app/recurring/index.tsx`, `app/recurring/edit.tsx`, `src/ui/RuleForm.tsx`, `src/ui/DueList.tsx`
-- Modify: `app/(tabs)/index.tsx`
-- Test: `src/ui/__tests__/RuleForm.test.tsx`, `src/ui/__tests__/DueList.test.tsx`
+- Modify: `app/(tabs)/index.tsx`, `src/ui/ExpenseForm.tsx`, `app/expense/[id].tsx`
+- Test: `src/ui/__tests__/RuleForm.test.tsx`, `src/ui/__tests__/DueList.test.tsx`, `src/ui/__tests__/ExpenseForm.test.tsx`
 
 - [ ] **Step 1: Write the failing tests**
   - **RuleForm:**
@@ -308,6 +332,14 @@ test('a recurring cross-space transfer from personal to family books with only t
     - Save is disabled until the fields that kind needs are valid.
     - Editing hides kind, mode, schedule and start.
     - `onSave` receives a `RuleInput` (or `RuleChanges` when editing).
+  - **ExpenseForm Repeat:**
+    - A "Repeat" chip row after Pocket: Off (selected by default) / Monthly / Weekly / Yearly.
+    - With the date on 2027-02-05, the Monthly chip reads "Monthly on the 5th", and changing the date updates it.
+    - Choosing one shows the mode row "Same amount, book it automatically" / "Ask me to confirm the amount"; fixed
+      is selected by default.
+    - Saving calls `onSave(input, { every, mode })`; with Repeat off the second argument is `undefined`.
+    - Repeat is hidden for a refund, for someone else's expense, and for an expense whose id contains `_`, i.e. one
+      booked by a rule.
   - **DueList:**
     - Each card shows the rule's note or kind, the date, and the usual amount.
     - **Confirm** calls `onConfirm(item, rule.amountCents)`.
@@ -320,6 +352,8 @@ test('a recurring cross-space transfer from personal to family books with only t
     - A "Recurring" row (icon `repeat-outline`) goes in the footer above Recently deleted.
     - When `bookedNotice` is set, a bar reads "Booked {N} recurring payment(s)" and dismisses on tap or after 8 s,
       like the undo bar.
+  - **Expense screen:** a new expense with Repeat calls `addRepeating`. An existing one with Repeat calls `edit`
+    (when changed) and then `repeatExpense`. Without Repeat it behaves as today.
   - **Recurring list:** one SettingsGroup row per rule, showing the note (or the kind with the pocket/category
     name), `scheduleText`, and the amount with "variable" when so. "Paused" and "Stopped: {name} left the family"
     show as values. A "New recurring payment" button. The space toggle is in the title.
@@ -341,5 +375,7 @@ test('a recurring cross-space transfer from personal to family books with only t
      confirm; it is booked once.
   4. Skip a due item: it is gone and not booked.
   5. A recurring transfer Salary → family Groceries: the emulator sees only "From {name}".
+  6. Add an expense with Repeat → Monthly. It shows once today, and its rule is under Recurring with next month as
+     the next date.
 - [ ] **Step 6:** With the user's go-ahead: merge to `main`, tag `v1.2.0`, install the release APK on both phones.
 - [ ] **Step 7:** Update `docs/HANDOFF.md`; commit.
