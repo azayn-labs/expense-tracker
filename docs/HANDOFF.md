@@ -1,4 +1,4 @@
-# Handoff (updated 2026-12-04, end of phase 2 — spaces, on the MacBook)
+# Handoff (updated 2026-12-04, end of phase 3 — pockets, on the MacBook)
 
 ## 1. Product
 - Family expense tracker "Azayn Expense Tracker" (also the launcher label; "Azayn" alone was not identifiable,
@@ -7,8 +7,12 @@
   7 colour themes × light/dark, copied from `azayn-labs/healthu` @ `26362f7`.
 - **Spaces, pockets, transfers, recurring payments and push alerts** are designed and approved:
   `docs/superpowers/specs/2026-12-04-spaces-pockets-design.md`. Phase 1 (release signing) and phase 2 (Spaces: family
-  and personal space, toggle icon on every title, month total, moves between spaces) are done and merged.
-  **Next: phase 3 — pockets, income and transfers** (needs its plan).
+  and personal space, toggle icon on every title, month total, moves between spaces) and phase 3 (pockets: spending
+  and savings pockets, income, transfers within and across spaces, balance corrections; Pockets tab) are done,
+  merged and released as v1.1.0. Phase 3 was device-checked on the Fold and the emulator (plan Task 5).
+  **Next: phase 4 — recurring payments** (needs its plan). Then phase 5 (Blaze + push alerts), phase 6 (pocket reports).
+- Pockets privacy: a cross-space transfer shows the family only the person's name and the amount; the note and the
+  personal pocket stay personal (enforced in `firestore.rules`). A removed member's family pockets pass to the owner.
 - Also since stage 1: Azayn Health's floating tab bar (content flows under it), in-app confirmation sheet, undo that
   expires after 8 s, Settings as grouped lists with sub-pages, Recently deleted on the Expenses tab.
 - Parked (user, 2026-12-04): suggesting expenses from banks' payment notifications (Notification access, pending
@@ -32,7 +36,7 @@ The account also holds unrelated projects `health` and `wardrobe`: do not touch 
   The user was asked to back both up together. If lost, no update installs over the app again.
 - `plugins/withReleaseSigning.js` signs releases with it and stops a release build if it is missing.
 - Releases come from version tags: GitHub Actions builds, verifies and publishes the APK (`docs/release.md`).
-  **v1.0.0** is published (versionCode 10000) and installed on both phones. The signing key and Firebase config
+  **v1.1.0** (pockets, versionCode 10100) is the latest release; v1.0.0 was the first. The signing key and Firebase config
   are repository secrets; rulesets protect `main` and `v*` tags (admins bypass).
   Every phone must be on version 3 / v1.0.0 or later: older builds cannot join or found a family once a personal space exists.
 
@@ -54,6 +58,8 @@ npx expo prebuild -p android --clean        # only when native config, icons or 
 ## 5. Test data (Firestore)
 Family "Family" (owner the owner's account, member the member's account). Shared: Electricity edited 5,30 €, Food 12,50 €.
 Personal: the member "private test" 7,00 € and "Groceries" 2,22 €; the owner "owner's private" 3,33 €.
+Pockets (device check 2026-12-04): family "Groceries" (owner's, limit 600 €) with the member's 25 € expense; the
+owner's personal "Salary" (spending, limit 1.000 €) with 1.000 € income and a +950 € correction.
 
 ## 6. Known minor issues (from the final review, deferred)
 Invite squatting / no Decline button; stale-screen move can restore a deleted expense; non-founder "Create family"
@@ -63,6 +69,11 @@ keeps the old month across midnight; founders' addresses in `firestore.rules`; w
 data loads can duplicate; sync-error banner loses side margins on phones; unknown future theme id overwritten on a
 Light/Dark change; landscape side insets; Rose tile full width; offline sign-in attempt shows a raw network error.
 Also unchecked: Android developer verification for sideloaded apps.
+Pockets (phase 3 review, deferred): archived pocket chip vanishes once "None" is tapped in the expense form; an
+expense whose pocket is not loaded shows no selected chip; a removed member cannot delete the personal half of a
+cross-space transfer (silent); rules do not tie limit/goal fields to the kind; personal pockets need no
+`personalSpace`; transfer halves are not checked to match in amount; pocket edit opened before pockets load becomes
+"New pocket". A listener refused before a rules deploy stays dead until the app restarts.
 
 ## 7. Working with the user
 See `CLAUDE.md`. They give feedback from the phone as work goes; ask before uninstalling anything on it, and never
