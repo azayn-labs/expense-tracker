@@ -103,15 +103,6 @@ export const inputStyle = (c: Palette) => ({
   fontWeight: '500' as const,
 });
 
-/** The refund switch: each knob at least 3:1 against its track in every theme (azaynPairs.test.ts). Health's own
- * colours put Mono's "on" knob on a track of nearly the same colour. */
-export const switchColors = (c: Palette) => ({
-  trackOn: c.primary,
-  thumbOn: c.background,
-  trackOff: c.surface3,
-  thumbOff: c.textSecondary,
-});
-
 /** Azayn Health's solid panel: surface, hairline border, rounded. */
 export const panelStyle = (c: Palette) => ({
   backgroundColor: c.surface,

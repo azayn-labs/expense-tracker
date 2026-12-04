@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { addDays } from '../domain/dates';
 import type { ExpenseInput } from '../domain/documents';
 import { parseAmount } from '../domain/money';
 import type { Category, Expense, Member, Visibility } from '../domain/types';
-import { Button, Chip, inputStyle, Section, switchColors } from './controls';
+import { Button, Chip, inputStyle, Section } from './controls';
 import { categoryIcon } from './categoryIcons';
 import { fontSize, radius, spacing } from './look/metrics';
 import { Text, TextInput } from './Text';
@@ -52,6 +52,7 @@ export function ExpenseForm({ initial, uid, today, lastCategoryId, members, cate
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {readOnly && <Text style={styles.notice}>Only the person who added this expense can change it.</Text>}
         <View style={styles.amountRow}>
+          {refund && <Text style={[styles.minus, styles.negative]}>−</Text>}
           <TextInput
             accessibilityLabel="Amount"
             autoFocus={!initial}
@@ -63,11 +64,28 @@ export function ExpenseForm({ initial, uid, today, lastCategoryId, members, cate
             placeholderTextColor={colors.textTertiary}
             selectionColor={colors.primary}
             cursorColor={colors.primary}
-            style={styles.amount}
+            style={[styles.amount, refund && styles.negative]}
           />
-          <Text style={styles.currency}>€</Text>
+          <Text style={[styles.currency, refund && styles.negative]}>€</Text>
         </View>
         {amount !== '' && cents === null && <Text style={styles.error}>Enter an amount such as 12,50</Text>}
+        {/* Refund and Note sit with the amount: with the keypad open, everything below Category needs a scroll. */}
+        <View style={styles.refundRow}>
+          <Chip label="Refund" icon="remove-circle-outline" selected={refund} disabled={readOnly} onPress={() => setRefund(!refund)} />
+        </View>
+
+        <TextInput
+          accessibilityLabel="Note"
+          editable={!readOnly}
+          value={note}
+          onChangeText={setNote}
+          maxLength={500}
+          placeholder="Note (optional)"
+          placeholderTextColor={colors.textTertiary}
+          selectionColor={colors.primary}
+          cursorColor={colors.primary}
+          style={styles.note}
+        />
 
         <Section title="Category">
           {categories.filter((c) => !c.archived || c.id === categoryId).map((c) => (
@@ -97,24 +115,6 @@ export function ExpenseForm({ initial, uid, today, lastCategoryId, members, cate
           <Chip icon="chevron-forward" accessibilityLabel="Later date" selected={false} disabled={readOnly || date >= today} onPress={() => setDate(addDays(date, 1))} />
         </Section>
 
-        <TextInput
-          accessibilityLabel="Note"
-          editable={!readOnly}
-          value={note}
-          onChangeText={setNote}
-          maxLength={500}
-          placeholder="Note (optional)"
-          placeholderTextColor={colors.textTertiary}
-            selectionColor={colors.primary}
-            cursorColor={colors.primary}
-          style={styles.note}
-        />
-
-        <View style={styles.refund}>
-          <Text style={styles.date}>This is a refund</Text>
-          <Switch accessibilityLabel="Refund" trackColor={{ false: switchColors(colors).trackOff, true: switchColors(colors).trackOn }} thumbColor={refund ? switchColors(colors).thumbOn : switchColors(colors).thumbOff} disabled={readOnly} value={refund} onValueChange={setRefund} />
-        </View>
-
         {!readOnly && onDelete && <Button label="Delete" icon="trash-outline" kind="danger" onPress={onDelete} />}
       </ScrollView>
       {!readOnly && (
@@ -136,6 +136,8 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   notice: { backgroundColor: c.warningBg, color: c.warning, padding: spacing.md, borderRadius: radius.md, fontSize: fontSize.md },
   date: { color: c.textPrimary, fontSize: fontSize.lg, fontWeight: '500' },
   note: inputStyle(c),
-  refund: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  refundRow: { flexDirection: 'row', justifyContent: 'center', marginTop: -spacing.sm },
+  minus: { fontSize: 48, fontWeight: '700' },
+  negative: { color: c.error },
   footer: { ...column, padding: spacing.lg },
 }));

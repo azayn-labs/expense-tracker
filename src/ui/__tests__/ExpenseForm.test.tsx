@@ -42,13 +42,28 @@ test('saves with today, the last used category and shared as defaults', async ()
   });
 });
 
-test('the refund switch negates the amount', async () => {
+test('the Refund chip negates the amount and shows it as negative', async () => {
   const onSave = jest.fn();
   await renderThemed(<ExpenseForm {...base} onSave={onSave} />);
   await fireEvent.changeText(amount(), '3');
-  await fireEvent(screen.getByLabelText('Refund'), 'valueChange', true);
+  expect(screen.queryByText('−')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Refund' }));
+  expect(screen.getByRole('button', { name: 'Refund' })).toBeSelected();
+  const c = resolveColorTheme('azayn').light.colors;
+  expect(screen.getByText('−')).toHaveStyle({ color: c.error });
+  expect(amount()).toHaveStyle({ color: c.error });
   await fireEvent.press(save());
   expect(onSave.mock.calls[0][0].amountCents).toBe(-300);
+});
+
+test('amount, Refund and Note come before Category, so the keypad does not hide them', async () => {
+  await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
+  const tree = JSON.stringify(screen.toJSON());
+  const at = (s: string) => tree.indexOf(s);
+  expect(at('"Amount"')).toBeGreaterThan(-1);
+  expect(at('"Refund"')).toBeGreaterThan(at('"Amount"'));
+  expect(at('"Note (optional)"')).toBeGreaterThan(at('"Refund"'));
+  expect(at('"Category"')).toBeGreaterThan(at('"Note (optional)"'));
 });
 
 test('private expenses hide "Paid by"', async () => {
@@ -95,14 +110,12 @@ test('in Orange dark, the form wears the theme', async () => {
   expect(fills).toContain(JSON.stringify(orange.action));
 });
 
-test('in Mono, the refund switch knob stands out from its track', async () => {
-  mockPref.value = 'dark';
-  mockPref.colorTheme = 'mono';
-  const c = resolveColorTheme('mono').dark.colors;
-  await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
-  const refund = screen.getByLabelText('Refund');
-  expect(refund.props.thumbTintColor ?? refund.props.thumbColor).toBe(c.textSecondary);
-  await fireEvent(refund, 'valueChange', true);
-  const on = screen.getByLabelText('Refund');
-  expect(on.props.thumbTintColor ?? on.props.thumbColor).toBe(c.background);
+test("someone else's refund chip cannot be changed", async () => {
+  const initial: Expense = {
+    id: 'e', visibility: 'shared', pending: false, amountCents: -500, date: '2027-02-01', categoryId: 'food',
+    note: 'x', paidBy: 'ana', createdBy: 'ana', createdAt: 1, updatedAt: 1, deletedAt: null,
+  };
+  await renderThemed(<ExpenseForm {...base} initial={initial} onSave={jest.fn()} />);
+  expect(screen.getByRole('button', { name: 'Refund' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Refund' })).toBeSelected();
 });

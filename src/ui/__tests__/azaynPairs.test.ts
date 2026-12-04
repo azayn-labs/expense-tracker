@@ -1,6 +1,5 @@
 // Colour pairs Azayn draws that Azayn Health's own checks (colorThemes.test.ts) do not cover, over all 7 themes
 // in both appearances, including the hand-written Azayn Blue. Text on the ground is checked under the aurora too.
-import { switchColors } from '../controls';
 import { COLOR_THEMES } from '../look/colorThemes';
 import { contrast, hexToRgb, rgbToHex } from '../look/themeGenerator';
 
@@ -38,9 +37,7 @@ test.each(variants)('%s: Azayn text pairs are readable (4.5:1)', (_, v) => {
   for (const [what, fg, bg] of pairs) expect([what, Number(contrast(fg, bg).toFixed(2)) >= 4.5]).toEqual([what, true]);
 });
 
-test.each(variants)('%s: the refund switch shows its state (3:1)', (_, v) => {
-  const s = switchColors(v.colors);
-  expect(['on: knob vs track', contrast(s.thumbOn, s.trackOn) >= 3]).toEqual(['on: knob vs track', true]);
-  expect(['off: knob vs track', contrast(s.thumbOff, s.trackOff) >= 3]).toEqual(['off: knob vs track', true]);
-  expect(['on vs off knob', contrast(s.thumbOn, s.thumbOff) >= 1.5]).toEqual(['on vs off knob', true]);
+test.each(variants)('%s: a refund amount (large, in error) reads on the ground (3:1)', (_, v) => {
+  const c = v.colors;
+  for (const ground of [c.background, over(v.aurora[1], c.background)]) expect(contrast(c.error, ground)).toBeGreaterThanOrEqual(3);
 });
