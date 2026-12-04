@@ -23,3 +23,8 @@ See [`CLAUDE.md`](CLAUDE.md) and [`docs/HANDOFF.md`](docs/HANDOFF.md). Checks:
 
 Azayn Expense Tracker is free. If it helps your family keep track of money and you'd like to say thanks, you can
 [buy me a coffee on Ko-fi](https://ko-fi.com/azayn). A star on GitHub helps too.
+
+## License
+[PolyForm Noncommercial 1.0.0](LICENSE.md). You may use, study and change this code for noncommercial purposes, such
+as personal or family use. Selling it, or using it or anything made from it commercially, is not allowed without
+written permission. Anyone you share a copy with must get the license and its `Required Notice:` line.
