@@ -24,6 +24,10 @@ export interface Rule {
   pocketId?: string;
   toPocketId?: string;
   toSpace?: Space;
+  /** Family expense rules: who is recorded as paying (default: the creator). */
+  paidBy?: string;
+  /** Made with Repeat from this expense, so that expense does not offer Repeat again. */
+  fromExpense?: string;
 }
 
 const parts = (date: string) => date.split('-').map(Number) as [number, number, number];

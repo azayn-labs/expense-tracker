@@ -103,3 +103,14 @@ test('editing changes only what can change, and sends only what changed', async 
   await press('Save');
   expect(onSave).toHaveBeenCalledWith({ amountCents: 1500, endDate: null });
 });
+
+test("editing a transfer offers only targets in the rule's own destination space", async () => {
+  const initial: Rule = {
+    id: 't1', kind: 'transfer', mode: 'fixed', amountCents: 600, note: '', schedule: { every: 'month', day: 5 },
+    startDate: '2027-01-05', bookedThrough: '2027-02-05', active: true, createdBy: 'me', createdAt: 1,
+    pocketId: 'groceries', toPocketId: 'trip', toSpace: 'family',
+  };
+  await show({ initial });
+  expect(screen.getByRole('button', { name: 'Family · Trip' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Personal · Salary' })).toBeNull();
+});

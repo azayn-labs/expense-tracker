@@ -29,6 +29,8 @@ interface Props {
   pockets?: Pocket[];
   /** Opened from a pocket: that pocket is chosen. */
   presetPocketId?: string;
+  /** A rule already repeats this expense (made with Repeat): it is not offered again. */
+  repeating?: boolean;
   /** `repeat` is set when the user turned Repeat on: the expense then also becomes a recurring rule. */
   onSave: (input: ExpenseInput, repeat?: Repeat) => void;
   onDelete?: () => void;
@@ -39,7 +41,7 @@ interface Props {
 
 const editableAmount = (cents: number) => `${Math.floor(Math.abs(cents) / 100)},${String(Math.abs(cents) % 100).padStart(2, '0')}`;
 
-export function ExpenseForm({ space, initial, uid, today, lastCategoryId, members, categories, pockets = [], presetPocketId, onSave, onDelete, onMove, canMoveToFamily = true }: Props) {
+export function ExpenseForm({ space, initial, uid, today, lastCategoryId, members, categories, pockets = [], presetPocketId, repeating = false, onSave, onDelete, onMove, canMoveToFamily = true }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const readOnly = initial !== undefined && initial.createdBy !== uid;
@@ -57,7 +59,7 @@ export function ExpenseForm({ space, initial, uid, today, lastCategoryId, member
 
   const cents = parseAmount(amount);
   // A refund, someone else's expense, or one a rule booked ({rule}_{date}) cannot repeat.
-  const canRepeat = !readOnly && !refund && !(initial?.id.includes('_') ?? false);
+  const canRepeat = !readOnly && !refund && !repeating && !(initial?.id.includes('_') ?? false);
   const save = () => {
     if (cents === null) return;
     onSave({

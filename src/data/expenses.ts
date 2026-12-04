@@ -23,8 +23,11 @@ export function expenseActions({ uid, familyId, commit, newId, now }: Deps) {
     commit([{ op: 'update', path: pathOf(e), data: { deletedAt, updatedAt: now() } }]);
 
   return {
-    add(input: ExpenseInput): void {
-      commit([{ op: 'set', path: `${collectionOf(input.visibility)}/${newId()}`, data: newExpense(input, uid, now()) }]);
+    /** Returns the new expense's id. */
+    add(input: ExpenseInput): string {
+      const id = newId();
+      commit([{ op: 'set', path: `${collectionOf(input.visibility)}/${id}`, data: newExpense(input, uid, now()) }]);
+      return id;
     },
     edit(expense: Expense, input: ExpenseInput): void {
       const { visibility, ...fields } = input;

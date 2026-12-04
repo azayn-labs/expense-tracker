@@ -16,7 +16,7 @@ import { useConfirm } from '../../src/ui/useConfirm';
 export default function EditRule() {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { uid, family, rules, stoppedRules, categories, pockets, otherSpacePockets, createRule, editRule, deleteRule } = useSession();
+  const { uid, family, rules, stoppedRules, categories, pockets, otherSpacePockets, createRule, editRule, resumeRule, deleteRule } = useSession();
   const { space } = useSpace();
   const { confirm, sheet } = useConfirm();
   const [initial] = useState(() => rules.find((r) => r.id === id));
@@ -43,7 +43,7 @@ export default function EditRule() {
         <View style={styles.actions}>
           {mine && (
             <Button label={initial.active ? 'Pause' : 'Resume'} icon={initial.active ? 'pause-outline' : 'play-outline'} kind="secondary"
-              onPress={() => { editRule(initial.id, { active: !initial.active }); router.back(); }} />
+              onPress={() => { if (initial.active) editRule(initial.id, { active: false }); else resumeRule(initial); router.back(); }} />
           )}
           <Button label="Delete" icon="trash-outline" kind="danger" onPress={() => { void askDelete(); }} />
         </View>

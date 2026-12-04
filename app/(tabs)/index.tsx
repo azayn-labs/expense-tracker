@@ -24,7 +24,7 @@ export default function Expenses() {
   const styles = useStyles();
   const { colors, action } = useTheme();
   const barSpace = useTabBarSpace();
-  const { uid, expenses, error, dismissError, restore, due, confirmDue, skipDue, bookedNotice, dismissBookedNotice } = useSession();
+  const { uid, expenses, error, dismissError, restore, due, confirmDue, skipDue, bookedNotice, dismissBookedNotice, dueElsewhere } = useSession();
   const { space } = useSpace();
   const ready = useSpaceReady();
   const visible = expenses.filter((e) => e.deletedAt === null);
@@ -51,6 +51,11 @@ export default function Expenses() {
         contentContainerStyle={[styles.list, { paddingBottom: barSpace + 100 }]}
         ListHeaderComponent={<>
           {due.length > 0 && <DueList items={due} onConfirm={confirmDue} onSkip={skipDue} />}
+          {dueElsewhere > 0 && (
+            <Text style={styles.elsewhere}>
+              {dueElsewhere} payment{dueElsewhere === 1 ? '' : 's'} to confirm in {space === 'family' ? 'Personal' : 'Family'}: switch spaces to see {dueElsewhere === 1 ? 'it' : 'them'}.
+            </Text>
+          )}
           <MonthTotal expenses={expenses} space={space} uid={uid} today={todayLocal(new Date())} />
         </>}
         ListFooterComponent={
@@ -114,6 +119,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   },
   pressed: { transform: [{ scale: 0.95 }] },
   footer: { marginTop: spacing.lg },
+  elsewhere: { color: c.warning, fontSize: fontSize.sm, marginBottom: spacing.md },
   undo: {
     position: 'absolute', left: spacing.lg, bottom: 28, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong, borderRadius: radius.md, padding: spacing.md, ...shadow.card,

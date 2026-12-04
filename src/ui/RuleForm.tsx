@@ -53,10 +53,12 @@ export function RuleForm(props: Props) {
   const end = endDate.trim();
   const endOk = end === '' || (isValidDate(end) && end >= start);
   const open = (p: Pocket) => !p.archived || p.id === pocketId;
-  const targets = [
+  const allTargets = [
     ...pockets.filter((p) => !p.archived && p.id !== pocketId).map((p) => ({ space, pocket: p })),
     ...otherPockets.map((p) => ({ space: (space === 'family' ? 'personal' : 'family') as Space, pocket: p })),
   ];
+  // A rule's destination space cannot change after it is made (the rules keep toSpace), so editing offers only that one.
+  const targets = initial ? allTargets.filter((t) => t.space === (initial.toSpace ?? space)) : allTargets;
   const needs = kind === 'expense' ? true : kind === 'income' ? pocketId !== null : pocketId !== null && to !== null;
   const canSave = cents !== null && endOk && needs;
 

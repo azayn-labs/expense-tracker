@@ -229,14 +229,24 @@ test('without Repeat the second argument is undefined', async () => {
   expect(onSave.mock.calls[0][1]).toBeUndefined();
 });
 
-test('Repeat is hidden for a refund, for someone else\'s expense and for one a rule booked', async () => {
-  await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
+test('Repeat shows for your own expense and is hidden once it is a refund', async () => {
+  await renderThemed(<ExpenseForm {...base} initial={mine('shared')} onSave={jest.fn()} />);
+  expect(screen.getByText('Repeat')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Refund' }));
   expect(screen.queryByText('Repeat')).toBeNull();
-  screen.unmount();
+});
+
+test("Repeat is hidden for someone else's expense", async () => {
   await renderThemed(<ExpenseForm {...base} initial={{ ...mine('shared'), createdBy: 'ana' }} onSave={jest.fn()} />);
   expect(screen.queryByText('Repeat')).toBeNull();
-  screen.unmount();
+});
+
+test('Repeat is hidden for an expense a rule booked', async () => {
   await renderThemed(<ExpenseForm {...base} initial={{ ...mine('shared'), id: 'r1_2027-02-01' }} onSave={jest.fn()} />);
+  expect(screen.queryByText('Repeat')).toBeNull();
+});
+
+test('an expense that already repeats does not offer Repeat again', async () => {
+  await renderThemed(<ExpenseForm {...base} initial={mine('shared')} repeating onSave={jest.fn()} />);
   expect(screen.queryByText('Repeat')).toBeNull();
 });

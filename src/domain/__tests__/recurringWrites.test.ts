@@ -62,17 +62,47 @@ test('Repeat from an expense: the schedule comes from its date', () => {
 
 test('Repeat from an expense copies it; this month and older dates are never booked again', () => {
   const input = { amountCents: 1200, date: '2027-01-05', categoryId: 'home', note: 'Rent', paidBy: 'u', visibility: 'shared' as const, pocketId: 'fun' };
-  expect(ruleFromExpense(input, 'month', 'variable', '2027-02-10')).toEqual({
+  expect(ruleFromExpense(input, 'month', 'variable', '2027-02-10', 'e1')).toEqual({
     kind: 'expense', mode: 'variable', amountCents: 1200, note: 'Rent', schedule: { every: 'month', day: 5 },
-    startDate: '2027-01-05', categoryId: 'home', pocketId: 'fun', bookedThrough: '2027-02-10',
+    startDate: '2027-01-05', categoryId: 'home', pocketId: 'fun', bookedThrough: '2027-02-10', paidBy: 'u', fromExpense: 'e1',
   });
-  expect(ruleFromExpense({ ...input, date: '2027-02-10', pocketId: null }, 'month', 'fixed', '2027-02-10')).toMatchObject({ bookedThrough: '2027-02-10' });
-  expect(ruleFromExpense({ ...input, pocketId: null }, 'month', 'fixed', '2027-02-10')).not.toHaveProperty('pocketId');
-  expect(() => ruleFromExpense({ ...input, amountCents: -500 }, 'month', 'fixed', '2027-02-10')).toThrow();
+  expect(ruleFromExpense({ ...input, date: '2027-02-10', pocketId: null }, 'month', 'fixed', '2027-02-10', 'e1')).toMatchObject({ bookedThrough: '2027-02-10' });
+  expect(ruleFromExpense({ ...input, pocketId: null }, 'month', 'fixed', '2027-02-10', 'e1')).not.toHaveProperty('pocketId');
+  expect(() => ruleFromExpense({ ...input, amountCents: -500 }, 'month', 'fixed', '2027-02-10', 'e1')).toThrow();
 });
 
 test('editing a rule: cleared fields are removed', () => {
   expect(editRuleWrites(family, 'r1', { endDate: null, amountCents: 900 })).toEqual([
     { op: 'update', path: 'families/f1/recurring/r1', data: { amountCents: 900 }, remove: ['endDate'] },
   ]);
+});
+
+describe('review fixes', () => {
+  const { moveExpenseWrites, resumeRuleWrites } = jest.requireActual('../documents');
+
+  test('a booked expense moved to the other space gets an ordinary id there (not a booking id)', () => {
+    const e = { id: 'r1_2027-03-05', visibility: 'shared', pending: false, amountCents: 1200, date: '2027-03-05', categoryId: 'home',
+      note: '', paidBy: 'u', createdBy: 'u', createdAt: 1, updatedAt: 1, deletedAt: null };
+    const [set, del] = moveExpenseWrites(e, 'private', 'f1', 'u', 5);
+    expect(set.path).toBe('users/u/privateExpenses/r1-2027-03-05');
+    expect(del.path).toBe('families/f1/expenses/r1_2027-03-05');
+    // An ordinary expense keeps its id.
+    expect(moveExpenseWrites({ ...e, id: 'abc' }, 'private', 'f1', 'u', 5)[0].path).toBe('users/u/privateExpenses/abc');
+  });
+
+  test('resuming a paused rule skips the paused dates: the cursor moves to yesterday', () => {
+    expect(resumeRuleWrites(family, rule({ active: false, bookedThrough: '2027-03-05' }), '2027-07-10')).toEqual([
+      { op: 'update', path: 'families/f1/recurring/r1', data: { active: true, bookedThrough: '2027-07-09' } },
+    ]);
+    // A cursor already ahead (a start in the future) stays.
+    expect(resumeRuleWrites(family, rule({ active: false, bookedThrough: '2027-08-01' }), '2027-07-10')[0].data).toEqual({ active: true });
+  });
+
+  test('a rule books the payer it was made with; Repeat keeps the payer and remembers its expense', () => {
+    expect(bookingWrites(rule({ paidBy: 'olu' }), family, personal, '2027-03-05', 1200, names, 9)[0].data).toMatchObject({ paidBy: 'olu', createdBy: 'ana' });
+    const input = { amountCents: 1200, date: '2027-02-10', categoryId: 'home', note: 'Rent', paidBy: 'olu', visibility: 'shared' as const };
+    expect(ruleFromExpense(input, 'month', 'fixed', '2027-02-10', 'e9')).toMatchObject({ paidBy: 'olu', fromExpense: 'e9' });
+    // A personal expense is always the owner's: no payer on the rule.
+    expect(ruleFromExpense({ ...input, visibility: 'private' }, 'month', 'fixed', '2027-02-10', 'e9')).not.toHaveProperty('paidBy');
+  });
 });

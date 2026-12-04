@@ -114,7 +114,8 @@ export function newExpense(input: ExpenseInput, uid: string, now: number): Expen
 
 /** Writes the record at its new location and hard-deletes the old one, keeping the id. */
 export function moveExpenseWrites(expense: Expense, to: Visibility, fid: string, uid: string, now: number): Write[] {
-  const place = (v: Visibility) => `${v === 'shared' ? sharedExpenses(fid) : privateExpenses(uid)}/${expense.id}`;
+  // A booked expense ({rule}_{date}) gets an ordinary id where it lands: there it is no longer a booking.
+  const place = (v: Visibility, id: string) => `${v === 'shared' ? sharedExpenses(fid) : privateExpenses(uid)}/${id}`;
   const data: ExpenseData = {
     amountCents: expense.amountCents,
     date: expense.date,
@@ -129,8 +130,8 @@ export function moveExpenseWrites(expense: Expense, to: Visibility, fid: string,
     pocketId: null,
   };
   return [
-    { op: 'set', path: place(to), data },
-    { op: 'delete', path: place(expense.visibility) },
+    { op: 'set', path: place(to, expense.id.replace(/_/g, '-')), data },
+    { op: 'delete', path: place(expense.visibility, expense.id) },
   ];
 }
 
@@ -271,7 +272,7 @@ export function bookingWrites(
   let items: Write[];
   if (rule.kind === 'expense') {
     const data = newExpense({
-      amountCents, date, categoryId: rule.categoryId ?? 'other', note: rule.note, paidBy: rule.createdBy,
+      amountCents, date, categoryId: rule.categoryId ?? 'other', note: rule.note, paidBy: rule.paidBy ?? rule.createdBy,
       visibility: s.space === 'family' ? 'shared' : 'private', pocketId: rule.pocketId ?? null,
     }, rule.createdBy, now);
     items = [{ op: 'set', path: expenseDoc(s, id), data }];
@@ -287,16 +288,23 @@ export function bookingWrites(
   return [...items, cursor(rule, s, date)];
 }
 
+/** Resumes a paused rule from today: the dates it was paused for are not booked. */
+export function resumeRuleWrites(s: SpacePath, rule: Rule, today: string): Write[] {
+  const yesterday = addDays(today, -1);
+  return [{ op: 'update', path: ruleDoc(s, rule.id), data: rule.bookedThrough < yesterday ? { active: true, bookedThrough: yesterday } : { active: true } }];
+}
+
 export function skipWrites(rule: Rule, s: SpacePath, date: string): Write[] {
   return [cursor(rule, s, date)];
 }
 
 /** A rule made from an expense with Repeat: its date sets the schedule; nothing up to today is booked again. */
-export function ruleFromExpense(e: ExpenseInput, every: 'month' | 'week' | 'year', mode: RuleMode, today: string): RuleInput & { bookedThrough: string } {
+export function ruleFromExpense(e: ExpenseInput, every: 'month' | 'week' | 'year', mode: RuleMode, today: string, expenseId: string): RuleInput & { bookedThrough: string } {
   if (e.amountCents <= 0) throw new Error('A refund cannot repeat');
   return {
     kind: 'expense', mode, amountCents: e.amountCents, note: e.note, schedule: repeatSchedule(every, e.date),
     startDate: e.date, categoryId: e.categoryId, ...(e.pocketId ? { pocketId: e.pocketId } : {}),
+    ...(e.visibility === 'shared' ? { paidBy: e.paidBy } : {}), fromExpense: expenseId,
     bookedThrough: e.date > today ? e.date : today,
   };
 }
