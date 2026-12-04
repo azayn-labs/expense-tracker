@@ -11,14 +11,15 @@ const config: ExpoConfig = {
   name: 'Azayn Expense Tracker',
   slug: 'azayn',
   scheme: 'azayn',
-  version: '1.0.0',
+  // Release builds (GitHub Actions, on a v1.2.3 tag) set these from the tag via scripts/version.js.
+  version: process.env.AZAYN_VERSION_NAME ?? '1.0.0',
   orientation: 'default',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
   platforms: ['android'],
   android: {
     package: 'com.azayn.expense',
-    versionCode: 3,
+    versionCode: Number(process.env.AZAYN_VERSION_CODE ?? 3),
     googleServicesFile: SERVICES,
     adaptiveIcon: {
       backgroundColor: '#07033A',

@@ -38,8 +38,20 @@ The printed SHA-1 must be the release key's, never `5e:8f:16:…` (the public de
 sign-in logo on 2026-12-04). Clear `android/app/build/generated/res/react` and `android/app/build/generated/assets/react`
 first, or build after `expo prebuild --clean`.
 
-## Every update
-1. Raise `android.versionCode` in `app.config.ts` by 1 (and `version` when it means something to people).
+## Releasing (the normal way)
+Push a tag: `git tag v1.2.0 && git push origin v1.2.0`. GitHub Actions (`.github/workflows/release.yml`) runs the
+checks, builds the APK for 64- and 32-bit ARM phones, refuses anything not signed with the release key, and publishes
+a GitHub Release with `AzaynExpenseTracker-v1.2.0.apk` and its SHA-256. A tag with a suffix (`v1.2.0-beta.1`) makes a
+pre-release. The version comes from the tag (`scripts/version.js`): 1.2.0 → versionCode 10200, so codes always rise;
+minor and patch stay below 100.
+
+The workflow needs these **repository secrets** (Settings → Secrets and variables → Actions):
+`GOOGLE_SERVICES_JSON_BASE64`, `AZAYN_KEYSTORE_BASE64`, `AZAYN_KEYSTORE_PASSWORD`, `AZAYN_KEY_ALIAS`,
+`AZAYN_KEY_PASSWORD`. Anyone with write access to the repository can run a workflow that uses them; moving them into
+a protected environment with a required reviewer would make every release wait for your approval.
+
+## Building on this Mac (by hand)
+1. Tagged releases set the version themselves. A hand build uses versionCode 3 unless `AZAYN_VERSION_CODE` is set;
    Android refuses to install a lower or equal versionCode over an installed one.
 2. Build, verify the certificate, then install over the old app: `adb install -r app-release.apk`, or send the APK.
 3. Data stays: it lives in Firestore and in the app's local cache, which an update keeps.
