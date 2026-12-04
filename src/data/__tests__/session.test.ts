@@ -56,3 +56,30 @@ test('existing members get their personal space turned on, also offline', () => 
   expect(shouldEnablePersonal(cached(undefined))).toBe(false);
   expect(shouldEnablePersonal(undefined)).toBe(false);
 });
+
+import { readyToEnablePersonal } from '../session';
+
+const loaded = (fromCache = false, empty = true) => ({ loaded: true, fromCache, empty });
+const notYet = { loaded: false, fromCache: true, empty: true };
+
+test('the personal space is turned on only once private expenses and family categories have really loaded', () => {
+  const user = server({ familyId: 'f1' });
+  // Family categories arrived first, private expenses not yet: wait (this lost custom categories before).
+  expect(readyToEnablePersonal(user, true, loaded(), notYet)).toBe(false);
+  expect(readyToEnablePersonal(user, true, notYet, loaded())).toBe(false);
+  // An empty first answer from the phone's cache is not the real list: wait for the server.
+  expect(readyToEnablePersonal(user, true, loaded(), loaded(true))).toBe(false);
+  expect(readyToEnablePersonal(user, true, loaded(), loaded(false))).toBe(true);
+});
+
+test('a removed member does not wait for family categories it can no longer read', () => {
+  expect(readyToEnablePersonal(server({ familyId: 'f1' }), false, notYet, loaded())).toBe(true);
+});
+
+test('nothing to do once the personal space exists', () => {
+  expect(readyToEnablePersonal(server({ familyId: 'f1', personalSpace: true }), true, loaded(), loaded())).toBe(false);
+});
+
+test('offline, a cached list with expenses in it is good enough', () => {
+  expect(readyToEnablePersonal(server({ familyId: 'f1' }), true, loaded(true, false), loaded(true, false))).toBe(true);
+});

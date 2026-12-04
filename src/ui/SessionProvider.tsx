@@ -6,7 +6,7 @@ import {
   categories as categoriesPath, familyDoc, memberDoc, members as membersPath, personalCategories, privateExpenses, sharedExpenses,
   userDoc,
 } from '../data/paths';
-import { sessionStatus, shouldEnablePersonal, type FamilyState, type Snap } from '../data/session';
+import { readyToEnablePersonal, sessionStatus, type FamilyState, type Load, type Snap } from '../data/session';
 import { signOut } from '../data/signOut';
 import { commit, newId, watchCollection, watchDoc, type Doc } from '../data/store';
 import {
@@ -65,12 +65,21 @@ function useDoc(path: string | null, fail: (e: Error) => void): Snap | undefined
 }
 
 const NO_DOCS: Doc[] = [];
+const NOT_LOADED: Load = { loaded: false, fromCache: true, empty: true };
 
 /** Like useDoc: results are tagged with their path, and no path means nothing to listen to. */
+function useDocsLoad(path: string | null, fail: (e: Error) => void): { docs: Doc[]; load: Load } {
+  const [state, setState] = useState<{ path: string; docs: Doc[]; fromCache: boolean }>();
+  useEffect(
+    () => (path ? watchCollection(path, (docs, fromCache) => setState({ path, docs, fromCache }), fail) : undefined),
+    [path, fail],
+  );
+  if (!state || state.path !== path) return { docs: NO_DOCS, load: NOT_LOADED };
+  return { docs: state.docs, load: { loaded: true, fromCache: state.fromCache, empty: state.docs.length === 0 } };
+}
+
 function useDocs(path: string | null, fail: (e: Error) => void): Doc[] {
-  const [state, setState] = useState<{ path: string; docs: Doc[] }>();
-  useEffect(() => (path ? watchCollection(path, (docs) => setState({ path, docs }), fail) : undefined), [path, fail]);
-  return state && state.path === path ? state.docs : NO_DOCS;
+  return useDocsLoad(path, fail).docs;
 }
 
 export const REMOVED = 'You were removed from the family. Your personal space and its expenses are kept; ask the owner for a new invite to rejoin.';
@@ -170,20 +179,19 @@ function ReadySession({ user, userSnap, familyState, familyId, personal, error, 
   // private expenses are also read before the personal space is turned on, to copy the categories they use.
   const family = useDoc(familyId ? familyDoc(familyId) : null, fail);
   const shared = useDocs(familyId ? sharedExpenses(familyId) : null, fail);
-  const familyCategoryDocs = useDocs(familyId ? categoriesPath(familyId) : null, fail);
+  const { docs: familyCategoryDocs, load: familyCategoriesLoad } = useDocsLoad(familyId ? categoriesPath(familyId) : null, fail);
   const memberDocs = useDocs(familyId ? membersPath(familyId) : null, fail);
-  const mine = useDocs(privateExpenses(user.uid), fail);
+  const { docs: mine, load: mineLoad } = useDocsLoad(privateExpenses(user.uid), fail);
   const personalCategoryDocs = useDocs(personal ? personalCategories(user.uid) : null, fail);
 
   const toCategory = (d: Doc) => ({ ...d.data, id: d.id }) as Category;
   const familyCategories = familyCategoryDocs.map(toCategory);
 
   // Existing members (from before spaces) get their personal space once, with the categories their private
-  // expenses use. With a family, wait for its categories so custom ones can be copied by name.
+  // expenses use, once both lists have really loaded (readyToEnablePersonal).
   const enabled = useRef(false);
   useEffect(() => {
-    if (enabled.current || !shouldEnablePersonal(userSnap)) return;
-    if (familyId && familyCategories.length === 0) return;
+    if (enabled.current || !readyToEnablePersonal(userSnap, familyId !== null, familyCategoriesLoad, mineLoad)) return;
     enabled.current = true;
     write(enablePersonalSpaceWrites(user.uid, familyCategories, mine.map((d) => d.data.categoryId as string)));
   });

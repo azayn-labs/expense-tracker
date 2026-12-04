@@ -31,12 +31,15 @@ export function newId(): string {
   return doc(collection(getFirestore(), 'ids')).id;
 }
 
-export function watchCollection(path: string, next: (docs: Doc[]) => void, fail: (e: Error) => void) {
+export function watchCollection(path: string, next: (docs: Doc[], fromCache: boolean) => void, fail: (e: Error) => void) {
   return onSnapshot(
     collection(getFirestore(), path),
     { includeMetadataChanges: true },
     (snapshot: any) =>
-      next(snapshot.docs.map((d: any) => ({ id: d.id, data: d.data(), pending: d.metadata.hasPendingWrites }))),
+      next(
+        snapshot.docs.map((d: any) => ({ id: d.id, data: d.data(), pending: d.metadata.hasPendingWrites })),
+        snapshot.metadata.fromCache,
+      ),
     fail,
   );
 }

@@ -43,3 +43,18 @@ export function sessionStatus(uid: string | null | undefined, user: Snap | undef
 export function shouldEnablePersonal(user: Snap | undefined): boolean {
   return !!user?.data?.familyId && user.data.personalSpace !== true;
 }
+
+/** What a collection listener has delivered so far. */
+export interface Load { loaded: boolean; fromCache: boolean; empty: boolean }
+
+const settled = (l: Load) => l.loaded && (!l.fromCache || !l.empty);
+
+/**
+ * Whether to turn the personal space on now: only once the private expenses (and, in a family, its categories)
+ * have really loaded, so the categories they use are copied. An empty first answer from the phone's cache is not
+ * the real list; a non-empty one is (so an offline update still works).
+ */
+export function readyToEnablePersonal(user: Snap | undefined, inFamily: boolean, familyCategories: Load, mine: Load): boolean {
+  if (!shouldEnablePersonal(user)) return false;
+  return settled(mine) && (!inFamily || settled(familyCategories));
+}
