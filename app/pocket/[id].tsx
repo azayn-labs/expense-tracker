@@ -106,7 +106,7 @@ export default function PocketScreen() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={header}
         renderItem={({ item: a }) => a.type === 'expense' ? (
-          <ExpenseRow expense={a.item} onPress={() => router.push({ pathname: '/expense/[id]', params: { id: a.item.id } })} />
+          <ExpenseRow expense={a.item} hidePocket onPress={() => router.push({ pathname: '/expense/[id]', params: { id: a.item.id } })} />
         ) : (
           <View style={styles.entry}>
             <View style={styles.entryIcon}>

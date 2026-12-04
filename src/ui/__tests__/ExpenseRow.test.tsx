@@ -27,3 +27,8 @@ test('without a pocket the details are unchanged', async () => {
   await render(<ExpenseRow expense={e({})} onPress={jest.fn()} />, { wrapper: ThemeProvider });
   expect(screen.getByText('2027-02-10 · Food · Ann')).toBeTruthy();
 });
+
+test("on the pocket's own screen the pocket is not repeated", async () => {
+  await render(<ExpenseRow expense={e({ pocketId: 'p' })} hidePocket onPress={jest.fn()} />, { wrapper: ThemeProvider });
+  expect(screen.getByText('2027-02-10 · Food · Ann')).toBeTruthy();
+});

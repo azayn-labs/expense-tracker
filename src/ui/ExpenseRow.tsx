@@ -9,12 +9,13 @@ import { useSession } from './SessionProvider';
 import { Text } from './Text';
 import { makeStyles, useTheme } from './ThemeProvider';
 
-export function ExpenseRow({ expense, onPress, action }: { expense: Expense; onPress: () => void; action?: { label: string; icon: IconName } }) {
+/** `hidePocket`: on the pocket's own screen its name would only repeat. */
+export function ExpenseRow({ expense, onPress, action, hidePocket }: { expense: Expense; onPress: () => void; action?: { label: string; icon: IconName }; hidePocket?: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { categories, members, pockets } = useSession();
   const category = categories.find((c) => c.id === expense.categoryId)?.name ?? expense.categoryId;
-  const pocket = expense.pocketId ? pockets.find((p) => p.id === expense.pocketId)?.name : undefined;
+  const pocket = expense.pocketId && !hidePocket ? pockets.find((p) => p.id === expense.pocketId)?.name : undefined;
   const isPrivate = expense.visibility === 'private';
   const who = isPrivate ? 'Only me' : (members.find((m) => m.uid === expense.paidBy)?.name ?? 'Former member');
   return (
