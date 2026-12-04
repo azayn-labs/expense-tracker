@@ -1,8 +1,9 @@
 import {
-  categoryDoc, entryDoc, familyDoc, inviteDoc, memberDoc, personalCategoryDoc, pocketDoc, privateExpenses, sharedExpenses,
+  categoryDoc, entryDoc, expenseDoc, familyDoc, ruleDoc, inviteDoc, memberDoc, personalCategoryDoc, pocketDoc, privateExpenses, sharedExpenses,
   userDoc, type SpacePath,
 } from '../data/paths';
-import { todayLocal } from './dates';
+import { addDays, todayLocal } from './dates';
+import { repeatSchedule, type Rule, type RuleMode } from './recurring';
 import type { Entry, Pocket } from './pockets';
 import type { Category, Expense, ExpenseData, Visibility } from './types';
 
@@ -229,3 +230,73 @@ export function correctionWrites(s: SpacePath, id: string, pocketId: string, cur
   return [{ op: 'set', path: entryDoc(s, id), data: entryData('correction', pocketId, difference, todayLocal(new Date(now)), 'Balance corrected', uid, now) }];
 }
 
+
+// Recurring rules (phase 4). A booked item's id is `${ruleId}_${date}`; the cursor `bookedThrough` moves in the same
+// batch, and the rules accept a booking only for a date after the cursor, so a date is booked at most once.
+export type RuleInput = Omit<Rule, 'id' | 'bookedThrough' | 'active' | 'createdBy' | 'createdAt'> & { bookedThrough?: string };
+export type RuleChanges = {
+  amountCents?: number; note?: string; active?: boolean;
+  categoryId?: string | null; pocketId?: string | null; toPocketId?: string | null; endDate?: string | null;
+};
+
+const defined = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+export function newRuleWrites(s: SpacePath, id: string, r: RuleInput, uid: string, now: number, today: string): Write[] {
+  const first = r.startDate > today ? r.startDate : today;
+  const bookedThrough = r.bookedThrough ?? addDays(first, -1);
+  return [{ op: 'set', path: ruleDoc(s, id), data: defined({ ...r, bookedThrough, active: true, createdBy: uid, createdAt: now }) }];
+}
+
+export function editRuleWrites(s: SpacePath, id: string, changes: RuleChanges): Write[] {
+  const data = Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== null && v !== undefined));
+  const remove = Object.keys(changes).filter((k) => changes[k as keyof RuleChanges] === null);
+  return [{ op: 'update', path: ruleDoc(s, id), data, ...(remove.length ? { remove } : {}) }];
+}
+
+export function deleteRuleWrites(s: SpacePath, id: string): Write[] {
+  return [{ op: 'delete', path: ruleDoc(s, id) }];
+}
+
+const cursor = (rule: Rule, s: SpacePath, date: string): Write => ({ op: 'update', path: ruleDoc(s, rule.id), data: { bookedThrough: date } });
+
+/**
+ * Books one due date of a rule that lives in `s`; `other` is the other space (a transfer's far end may be there).
+ * The item is the rule creator's, whoever's phone books it.
+ */
+export function bookingWrites(
+  rule: Rule, s: SpacePath, other: SpacePath, date: string, amountCents: number,
+  names: { from: string; to: string; person: string }, now: number,
+): Write[] {
+  const id = `${rule.id}_${date}`;
+  let items: Write[];
+  if (rule.kind === 'expense') {
+    const data = newExpense({
+      amountCents, date, categoryId: rule.categoryId ?? 'other', note: rule.note, paidBy: rule.createdBy,
+      visibility: s.space === 'family' ? 'shared' : 'private', pocketId: rule.pocketId ?? null,
+    }, rule.createdBy, now);
+    items = [{ op: 'set', path: expenseDoc(s, id), data }];
+  } else if (rule.kind === 'income') {
+    items = incomeWrites(s, id, rule.pocketId!, amountCents, date, rule.note, rule.createdBy, now);
+  } else {
+    const to = rule.toSpace && rule.toSpace !== s.space ? other : s;
+    items = transferWrites(
+      { s, pocketId: rule.pocketId!, name: names.from }, { s: to, pocketId: rule.toPocketId!, name: names.to },
+      transferIds(id), amountCents, date, rule.note, rule.createdBy, names.person, now,
+    );
+  }
+  return [...items, cursor(rule, s, date)];
+}
+
+export function skipWrites(rule: Rule, s: SpacePath, date: string): Write[] {
+  return [cursor(rule, s, date)];
+}
+
+/** A rule made from an expense with Repeat: its date sets the schedule; nothing up to today is booked again. */
+export function ruleFromExpense(e: ExpenseInput, every: 'month' | 'week' | 'year', mode: RuleMode, today: string): RuleInput & { bookedThrough: string } {
+  if (e.amountCents <= 0) throw new Error('A refund cannot repeat');
+  return {
+    kind: 'expense', mode, amountCents: e.amountCents, note: e.note, schedule: repeatSchedule(every, e.date),
+    startDate: e.date, categoryId: e.categoryId, ...(e.pocketId ? { pocketId: e.pocketId } : {}),
+    bookedThrough: e.date > today ? e.date : today,
+  };
+}

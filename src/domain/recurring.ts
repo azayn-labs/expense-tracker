@@ -72,3 +72,10 @@ export function scheduleText(schedule: Schedule): string {
 
 export const weekdayName = (weekday: number) => WEEKDAYS[weekday - 1];
 export { isoWeekday };
+
+/** The schedule a Repeat chip means for an expense on `date`: its day of the month, its weekday or its day of the year. */
+export function repeatSchedule(every: 'month' | 'week' | 'year', date: string): Schedule {
+  if (every === 'month') return { every, day: Number(date.slice(8, 10)) };
+  if (every === 'week') return { every, weekday: isoWeekday(date) };
+  return { every, monthDay: date.slice(5, 10) };
+}
