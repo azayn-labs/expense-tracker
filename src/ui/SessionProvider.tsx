@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { hasPendingWrites, signInWithGoogle, watchUser, wipe } from '../data/auth';
 import { expenseActions } from '../data/expenses';
 import {
-  entries as entriesPath, pockets as pocketsPath, type SpacePath,
+  entries as entriesPath, pockets as pocketsPath, recurring as recurringPath, type SpacePath,
   categories as categoriesPath, familyDoc, memberDoc, members as membersPath, personalCategories, privateExpenses, sharedExpenses,
   userDoc,
 } from '../data/paths';
@@ -14,7 +14,11 @@ import {
   correctionWrites, deleteEntryWrites, editPocketWrites, enablePersonalSpaceWrites, incomeWrites, inviteWrites,
   moveWithCategoryWrites, newPocketWrites, type PocketChanges, personalCategoryWrites, removeMemberWrites, transferIds, transferWrites,
   type ExpenseInput, type User, type Write,
+  bookingWrites, deleteRuleWrites, editRuleWrites, newRuleWrites, ruleFromExpense, skipWrites, type RuleChanges, type RuleInput,
 } from '../domain/documents';
+import { planBookings, type DueItem } from '../domain/booking';
+import { todayLocal } from '../domain/dates';
+import type { Rule, RuleMode } from '../domain/recurring';
 import { visibilityOf, type Category, type Expense, type Family, type Member, type Space, type Visibility } from '../domain/types';
 import { balance, type Entry, type Pocket } from '../domain/pockets';
 import { errorToShow } from './errors';
@@ -63,6 +67,22 @@ interface Session {
   transfer: (fromPocketId: string, to: { space: Space; pocketId: string }, amountCents: number, date: string, note: string) => void;
   deleteEntry: (entry: Entry) => void;
   correctBalance: (pocketId: string, realCents: number) => void;
+  /** The current space's recurring rules; variable dates waiting for this person; family rules whose creator left. */
+  rules: Rule[];
+  due: DueItem[];
+  stoppedRules: Rule[];
+  /** How many recurring items this phone just booked (for a one-time notice). */
+  bookedNotice: number | null;
+  dismissBookedNotice: () => void;
+  createRule: (r: RuleInput) => void;
+  editRule: (id: string, changes: RuleChanges) => void;
+  deleteRule: (id: string) => void;
+  confirmDue: (item: DueItem, amountCents: number) => void;
+  skipDue: (item: DueItem) => void;
+  /** Saves a new expense and a rule repeating it (Repeat in the expense form). */
+  addRepeating: (input: ExpenseInput, every: 'month' | 'week' | 'year', mode: RuleMode) => void;
+  /** Makes an existing expense repeat from its date. */
+  repeatExpense: (e: Expense, every: 'month' | 'week' | 'year', mode: RuleMode) => void;
 }
 
 const Context = createContext<Session | null>(null);
@@ -206,6 +226,7 @@ function ReadySession({ user, userSnap, familyState, familyId, personal, error, 
   const currentPath = space === 'family' ? familyPath : personalPath;
   const spaceUsable = space === 'family' ? familyId !== null : personal;
   const entryDocs = useDocs(spaceUsable ? entriesPath(currentPath) : null, fail);
+  const { docs: ruleDocs, load: ruleLoad } = useDocsLoad(spaceUsable ? recurringPath(currentPath) : null, fail);
 
   const toCategory = (d: Doc) => ({ ...d.data, id: d.id }) as Category;
   const familyCategories = familyCategoryDocs.map(toCategory);
@@ -236,6 +257,31 @@ function ReadySession({ user, userSnap, familyState, familyId, personal, error, 
   const currentEntries = entryDocs.map((d) => ({ ...d.data, id: d.id, pending: d.pending }) as Entry);
   const otherPath = space === 'family' ? personalPath : familyPath;
   const myName = memberDocs.find((d) => d.id === user.uid)?.data?.name ?? user.name;
+
+  // Recurring: this phone books the fixed items that are due, once the rules came from the server (a cached cursor
+  // could be stale; the rules would refuse it anyway). Booked keys are remembered so a re-render does not repeat a
+  // write before the snapshot catches up.
+  const rules = ruleDocs.map((d) => ({ ...d.data, id: d.id }) as Rule);
+  const activeMembers = memberDocs.filter((d) => d.data.active === true).map((d) => d.id);
+  const today = todayLocal(new Date());
+  const plan = planBookings(rules, today, user.uid, space, activeMembers);
+  const allPockets = { family: familyPockets, personal: personalPockets };
+  const pocketName = (sp: Space, id?: string) => allPockets[sp].find((p) => p.id === id)?.name ?? '';
+  const namesFor = (rule: Rule) => ({ from: pocketName(space, rule.pocketId), to: pocketName(rule.toSpace ?? space, rule.toPocketId), person: myName });
+  const book = (rule: Rule, date: string, cents: number) =>
+    write(bookingWrites(rule, currentPath, otherPath, date, cents, namesFor(rule), Date.now()));
+  const booked = useRef(new Set<string>());
+  const [bookedNotice, setBookedNotice] = useState<number | null>(null);
+  useEffect(() => {
+    if (!ruleLoad.loaded || ruleLoad.fromCache) return;
+    const fresh = plan.book.filter((b) => !booked.current.has(`${space}/${b.rule.id}_${b.date}`));
+    if (fresh.length === 0) return;
+    for (const b of fresh) {
+      booked.current.add(`${space}/${b.rule.id}_${b.date}`);
+      book(b.rule, b.date, b.rule.amountCents);
+    }
+    setBookedNotice((n) => (n ?? 0) + fresh.length);
+  });
 
   const value: Session = {
     uid: user.uid,
@@ -285,6 +331,22 @@ function ReadySession({ user, userSnap, familyState, familyId, personal, error, 
     deleteEntry: (entry) => write(deleteEntryWrites(entry, currentPath, otherPath)),
     correctBalance: (pocketId, realCents) =>
       write(correctionWrites(currentPath, newId(), pocketId, balance(pocketId, currentEntries, current), realCents, user.uid, Date.now())),
+    rules,
+    due: plan.due,
+    stoppedRules: plan.stopped,
+    bookedNotice,
+    dismissBookedNotice: () => setBookedNotice(null),
+    createRule: (r) => write(newRuleWrites(currentPath, newId(), r, user.uid, Date.now(), today)),
+    editRule: (id, changes) => write(editRuleWrites(currentPath, id, changes)),
+    deleteRule: (id) => write(deleteRuleWrites(currentPath, id)),
+    confirmDue: (item, cents) => book(item.rule, item.date, cents),
+    skipDue: (item) => write(skipWrites(item.rule, currentPath, item.date)),
+    addRepeating: (input, every, mode) => {
+      expense.add(input);
+      write(newRuleWrites(currentPath, newId(), ruleFromExpense(input, every, mode, today), user.uid, Date.now(), today));
+    },
+    repeatExpense: (e, every, mode) =>
+      write(newRuleWrites(currentPath, newId(), ruleFromExpense({ ...e, pocketId: e.pocketId ?? null }, every, mode, today), user.uid, Date.now(), today)),
   };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
