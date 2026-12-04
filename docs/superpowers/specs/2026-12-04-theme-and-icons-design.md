@@ -41,7 +41,7 @@ My calls (the user may change them):
 - `app.config.ts` changes `userInterfaceStyle` to `automatic` and adds `expo-system-ui` (needs a native rebuild).
 - Colours: `theme.ts` exports a light and a dark palette with the same keys. Screens read the active palette with a `useTheme()` hook and build styles from it (memoised per palette), instead of module-level `StyleSheet.create` with fixed colours. The hard-coded `#fff` and `#C9C6E8` values move into the palettes.
 - Dark palette based on the logo navy `#07033A`: background a near-black navy, cards one step lighter, borders lighter still, violet kept for selected and primary, danger and warning colours adjusted so text on them passes WCAG AA contrast (4.5:1).
-- Headers, the tab bar and the sign-in and onboarding screens stay navy in both themes; the status bar stays light.
+- Headers and the sign-in and onboarding screens stay navy in both themes; the status bar stays light. The tab bar (white today) follows the theme's card colour.
 - Category icons: a fixed map from default category ids (`food, groceries, travel, shopping, home, bills, health, other`) to Ionicons names; any other id gets a generic tag icon. Lives in `src/ui/`, with a unit test that every default id has an icon.
 - The theme choice is pure logic (`system` + phone scheme → light or dark) tested in `src/ui/__tests__`.
 
