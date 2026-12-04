@@ -48,6 +48,8 @@ export default function Expenses() {
       <FlatList
         data={visible}
         keyExtractor={(e) => `${e.visibility}/${e.id}`}
+        // The Due card's Adjust field opens the keyboard; its Book button must work on the first tap.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.list, { paddingBottom: barSpace + 100 }]}
         ListHeaderComponent={<>
           {due.length > 0 && <DueList items={due} onConfirm={confirmDue} onSkip={skipDue} />}
