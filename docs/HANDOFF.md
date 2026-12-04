@@ -22,7 +22,7 @@
 | Database | Firestore `(default)`, `eur3` (permanent) |
 | Android app ID | `1:196198298635:android:c19f95fd22cf528832c30e` |
 | Registered SHA-1 | release `80:94:40:46:86:9B:6E:38:97:E5:AD:58:35:A0:81:07:B5:E0:51:98`; debug `5E:8F:16:…:F6:25` (public template key, test builds only) |
-| Rules | deployed = `firestore.rules` on `main` (spaces; empty user records refused) |
+| Rules | deployed = `firestore.rules` on `main` via `npm run deploy:rules` (founders from the git-ignored `.founders.json`) |
 | Plan | still free (Spark). Phase 5 moves to Blaze: the user attaches the card and sets a €1 budget alert |
 
 The account also holds unrelated projects `health` and `wardrobe`: do not touch them.

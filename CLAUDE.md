@@ -20,7 +20,8 @@ Family expense tracker: Android, Expo + TypeScript, Firebase.
 ## Rules
 - Money is integer cents; EUR only. Dates are local `YYYY-MM-DD` strings.
 - UI code never awaits a Firestore write. No transactions on the phone.
-- `firestore.rules` is the only access control for phones. Change it test-first. Server functions (Admin SDK) must apply the same visibility rules themselves.
+- `firestore.rules` is the only access control for phones. Change it test-first. Deploy with `npm run deploy:rules`
+  (fills in the founder list from the git-ignored `.founders.json`; never commit addresses). Server functions (Admin SDK) must apply the same visibility rules themselves.
 - A personal space's data never appears to anyone else: not in family records, reports or notifications.
 - Never commit `google-services.json`, keystores or passwords.
 - Firebase Blaze plan (user decision 2026-12-04) only for Cloud Functions in `europe-west1`; keep a €1 budget alert; no Cloud Storage. The user attaches the card; never enter payment details.
