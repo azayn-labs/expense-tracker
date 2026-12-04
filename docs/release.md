@@ -34,6 +34,10 @@ $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs android/app/buil
 ```
 The printed SHA-1 must be the release key's, never `5e:8f:16:…` (the public debug key).
 
+**Changed an image only?** The incremental build can keep the old copy of images the app bundles (it did with the
+sign-in logo on 2026-12-04). Clear `android/app/build/generated/res/react` and `android/app/build/generated/assets/react`
+first, or build after `expo prebuild --clean`.
+
 ## Every update
 1. Raise `android.versionCode` in `app.config.ts` by 1 (and `version` when it means something to people).
    Android refuses to install a lower or equal versionCode over an installed one.
