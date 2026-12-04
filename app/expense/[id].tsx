@@ -5,7 +5,7 @@ import { ExpenseForm } from '../../src/ui/ExpenseForm';
 import { Screen } from '../../src/ui/Screen';
 import { useSpace } from '../../src/ui/SpaceProvider';
 import { useSession } from '../../src/ui/SessionProvider';
-import { lastDeleted } from '../../src/ui/undo';
+import { offerUndo } from '../../src/ui/undo';
 
 export default function ExpenseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,7 +29,7 @@ export default function ExpenseScreen() {
         else add(input);
         router.back();
       }}
-      onDelete={initial && (() => { remove(initial); lastDeleted.id = initial.id; router.back(); })}
+      onDelete={initial && (() => { remove(initial); offerUndo(initial.id); router.back(); })}
       onMove={initial && ((to) => { move(initial, to); router.back(); })}
     />
     </Screen>

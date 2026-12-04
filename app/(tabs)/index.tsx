@@ -1,9 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
-import type { Expense } from '../../src/domain/types';
 import { ExpenseRow } from '../../src/ui/ExpenseRow';
 import { fontSize, radius, spacing } from '../../src/ui/look/metrics';
 import { shadow } from '../../src/ui/look/tokens';
@@ -17,7 +15,7 @@ import { useSession } from '../../src/ui/SessionProvider';
 import { Text } from '../../src/ui/Text';
 import { column } from '../../src/ui/theme';
 import { makeStyles, useTheme } from '../../src/ui/ThemeProvider';
-import { lastDeleted } from '../../src/ui/undo';
+import { useUndoOffer } from '../../src/ui/undo';
 
 export default function Expenses() {
   const styles = useStyles();
@@ -26,9 +24,8 @@ export default function Expenses() {
   const { uid, expenses, error, dismissError, restore } = useSession();
   const { space } = useSpace();
   const ready = useSpaceReady();
-  const [, redraw] = useState(0);
   const visible = expenses.filter((e) => e.deletedAt === null);
-  const undoable: Expense | undefined = expenses.find((e) => e.id === lastDeleted.id && e.deletedAt !== null);
+  const { expense: undoable, dismiss: dismissUndo } = useUndoOffer(expenses);
 
   return (
     <Screen title="Expenses" spaces>
@@ -55,7 +52,7 @@ export default function Expenses() {
           accessibilityRole="button"
           accessibilityLabel="Expense deleted. Undo"
           style={[styles.undo, { bottom: barSpace + 28 }]}
-          onPress={() => { restore(undoable); lastDeleted.id = null; redraw((n) => n + 1); }}
+          onPress={() => { restore(undoable); dismissUndo(); }}
         >
           <Ionicons name="arrow-undo-outline" size={18} color={colors.primary} />
           <Text style={styles.undoText}>Expense deleted · Undo</Text>
