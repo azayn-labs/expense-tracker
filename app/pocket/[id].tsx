@@ -114,7 +114,7 @@ export default function PocketScreen() {
             </View>
             <View style={styles.entryMain}>
               <Text style={styles.entryTitle} numberOfLines={1}>{a.item.note || entryLabel(a.item, entries, pockets)}</Text>
-              <Text style={styles.small} numberOfLines={1}>{[a.item.date, a.item.note ? entryLabel(a.item, entries, pockets) : null].filter(Boolean).join(' · ')}</Text>
+              <Text style={styles.small} numberOfLines={1}>{[a.item.date, a.item.note && a.item.note !== entryLabel(a.item, entries, pockets) ? entryLabel(a.item, entries, pockets) : null].filter(Boolean).join(' · ')}</Text>
               {a.item.pending && <Text style={styles.pending}>waiting to sync</Text>}
             </View>
             <Text style={styles.entryAmount}>
