@@ -44,3 +44,24 @@ test('setPreference switches colours and saves', async () => {
   expect(screen.getByText('dark')).toBeTruthy();
   expect(mockStore.saved).toEqual(['dark']);
 });
+
+describe('Android UI the app does not draw (dialogs, switches, window)', () => {
+  const { Appearance } = jest.requireActual('react-native');
+  let spy: jest.SpyInstance;
+  beforeEach(() => { spy = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {}); });
+  afterEach(() => spy.mockRestore());
+
+  test('a stored Dark choice is applied at start', async () => {
+    mockStore.pref = 'dark';
+    await render(<ThemeProvider><Probe /></ThemeProvider>);
+    expect(spy).toHaveBeenLastCalledWith('dark');
+  });
+
+  test('Follow phone hands control back to the phone', async () => {
+    mockStore.pref = 'light';
+    await render(<ThemeProvider><Probe /></ThemeProvider>);
+    expect(spy).toHaveBeenLastCalledWith('light');
+    await act(async () => latest.setPreference('system'));
+    expect(spy).toHaveBeenLastCalledWith('unspecified');
+  });
+});
