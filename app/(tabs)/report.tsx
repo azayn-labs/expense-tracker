@@ -4,7 +4,7 @@ import { addDays, monthKey, previousMonth, todayLocal } from '../../src/domain/d
 import { formatCents } from '../../src/domain/money';
 import { monthlyReport, type Line } from '../../src/domain/report';
 import { Chip } from '../../src/ui/controls';
-import { useSession } from '../../src/ui/PreviewProvider';
+import { useSession } from '../../src/ui/SessionProvider';
 import { colors, column } from '../../src/ui/theme';
 
 const nextMonth = (month: string) => monthKey(addDays(`${month}-28`, 7));

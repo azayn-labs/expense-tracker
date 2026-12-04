@@ -1,21 +1,69 @@
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text } from 'react-native';
-import { Button } from '../../src/ui/controls';
+import { useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { shareCsv } from '../../src/data/export';
+import { toCsv } from '../../src/domain/csv';
+import { Button, Chip, Section } from '../../src/ui/controls';
+import { PRIVACY } from '../../src/ui/Gate';
+import { useSession } from '../../src/ui/SessionProvider';
 import { colors, column } from '../../src/ui/theme';
 
 export default function Settings() {
+  const { uid, family, expenses, categories, members, invite, removeMember, addCategory, setCategoryArchived, leave } = useSession();
+  const [email, setEmail] = useState('');
+  const [category, setCategory] = useState('');
+  const [invited, setInvited] = useState<string | null>(null);
+  const owner = family.ownerUid === uid;
+
+  const confirmRemove = (id: string, name: string) =>
+    Alert.alert(`Remove ${name}?`, 'They lose access. Their shared expenses stay.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => removeMember(id) },
+    ]);
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Text style={styles.title}>{family.name}</Text>
+      <Section title={owner ? 'Members (tap to remove)' : 'Members'}>
+        {members.filter((m) => m.active).map((m) => (
+          <Chip key={m.uid} label={m.uid === family.ownerUid ? `${m.name} (owner)` : m.name} selected={false}
+            disabled={!owner || m.uid === uid} onPress={() => confirmRemove(m.uid, m.name)} />
+        ))}
+      </Section>
+      {owner && (
+        <View style={styles.group}>
+          <TextInput accessibilityLabel="Email to invite" placeholder="Their Google email address" placeholderTextColor={colors.muted}
+            value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} />
+          <Button label="Invite" disabled={!/^\S+@\S+\.\S+$/.test(email.trim())}
+            onPress={() => { invite(email); setInvited(email.trim()); setEmail(''); }} />
+          {invited && <Text style={styles.text}>Invite saved for {invited}. Send them the app yourself; they sign in with that address.</Text>}
+        </View>
+      )}
+      <Section title="Categories (tap to hide or show)">
+        {categories.map((c) => (
+          <Chip key={c.id} label={c.archived ? `${c.name} (hidden)` : c.name} selected={!c.archived}
+            onPress={() => setCategoryArchived(c.id, !c.archived)} />
+        ))}
+      </Section>
+      <View style={styles.group}>
+        <TextInput accessibilityLabel="New category" placeholder="New category" placeholderTextColor={colors.muted}
+          value={category} onChangeText={setCategory} maxLength={40} style={styles.input} />
+        <Button label="Add category" disabled={!category.trim()} onPress={() => { addCategory(category.trim()); setCategory(''); }} />
+      </View>
       <Button label="Recently deleted" onPress={() => router.push('/deleted')} />
-      <Text style={styles.text}>
-        Not built yet: Google sign-in, family invites and members, category editing, sync, CSV export and the Azayn icon.
-      </Text>
+      <Button label="Export CSV (includes your private expenses)"
+        onPress={() => { shareCsv(toCsv(expenses, categories, members)).catch((e) => Alert.alert('Export failed', e.message)); }} />
+      <Text style={styles.text}>{PRIVACY}</Text>
+      <Button label="Sign out" kind="danger" onPress={leave} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
-  content: { ...column, padding: 16, gap: 16 },
+  content: { ...column, padding: 16, gap: 18 },
+  title: { color: colors.text, fontSize: 22, fontWeight: '800' },
+  group: { gap: 8 },
+  input: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: 12, color: colors.text },
   text: { color: colors.muted },
 });

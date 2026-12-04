@@ -3,20 +3,19 @@ import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Expense } from '../../src/domain/types';
 import { ExpenseRow } from '../../src/ui/ExpenseRow';
-import { useSession } from '../../src/ui/PreviewProvider';
+import { useSession } from '../../src/ui/SessionProvider';
 import { colors, column } from '../../src/ui/theme';
 import { lastDeleted } from '../../src/ui/undo';
 
 export default function Expenses() {
-  const { expenses, error, restore } = useSession();
+  const { expenses, error, dismissError, restore } = useSession();
   const [, redraw] = useState(0);
   const visible = expenses.filter((e) => e.deletedAt === null);
   const undoable: Expense | undefined = expenses.find((e) => e.id === lastDeleted.id && e.deletedAt !== null);
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.preview}>Preview: sample data, nothing is saved or synced yet.</Text>
-      {error && <Text style={styles.error}>Could not save: {error}</Text>}
+      {error && <Text style={styles.error} onPress={dismissError}>Sync problem: {error} (tap to dismiss)</Text>}
       <FlatList
         data={visible}
         keyExtractor={(e) => `${e.visibility}/${e.id}`}
@@ -49,7 +48,6 @@ export default function Expenses() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  preview: { backgroundColor: colors.warnBackground, color: colors.text, padding: 8, textAlign: 'center' },
   error: { color: colors.danger, padding: 8, textAlign: 'center' },
   list: { ...column, padding: 12, gap: 8, paddingBottom: 140 },
   empty: { color: colors.muted, textAlign: 'center', marginTop: 40 },

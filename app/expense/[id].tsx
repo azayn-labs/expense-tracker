@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { todayLocal } from '../../src/domain/dates';
 import { ExpenseForm } from '../../src/ui/ExpenseForm';
-import { useSession } from '../../src/ui/PreviewProvider';
+import { useSession } from '../../src/ui/SessionProvider';
 import { lastDeleted } from '../../src/ui/undo';
 
 export default function ExpenseScreen() {

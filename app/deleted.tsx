@@ -1,6 +1,6 @@
 import { FlatList, StyleSheet, Text } from 'react-native';
 import { ExpenseRow } from '../src/ui/ExpenseRow';
-import { useSession } from '../src/ui/PreviewProvider';
+import { useSession } from '../src/ui/SessionProvider';
 import { colors, column } from '../src/ui/theme';
 
 export default function Deleted() {

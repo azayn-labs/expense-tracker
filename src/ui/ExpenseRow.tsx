@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatCents } from '../domain/money';
 import type { Expense } from '../domain/types';
-import { useSession } from './PreviewProvider';
+import { useSession } from './SessionProvider';
 import { colors } from './theme';
 
 export function ExpenseRow({ expense, onPress, action }: { expense: Expense; onPress: () => void; action?: string }) {
