@@ -137,7 +137,7 @@ service cloud.firestore {
         && (d.kind == 'correction' || d.amountCents > 0)
         && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
         && d.note is string && d.note.size() <= 500
-        && d.createdBy == request.auth.uid && d.createdAt is number
+        && d.createdBy is string && d.createdAt is number
         && pocketExists(fam, owner, d.pocketId)
         && ((!isTransfer && noTransferFields)
           || (d.kind == 'transferOut' && d.transferId is string && id == d.transferId + '_out')
@@ -159,6 +159,101 @@ service cloud.firestore {
     function pocketIn(fam, owner, d) {
       return !('pocketId' in d) || d.pocketId == null || (d.pocketId is string && pocketExists(fam, owner, d.pocketId));
     }
+
+    // ---- Recurring rules (phase 4). A booked item's id is {ruleId}_{date} (entries may add _out/_in); its rule's
+    // cursor `bookedThrough` must move from before that date to exactly that date in the same batch, so a date is
+    // booked at most once, whichever phone tries and however often. ----
+    function isDate(v) { return v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'); }
+    function validSchedule(sc) {
+      return sc is map && (
+        (sc.get('every', '') == 'month' && sc.keys().hasOnly(['every', 'day']) && sc.day is int && sc.day >= 1 && sc.day <= 31)
+        || (sc.get('every', '') == 'week' && sc.keys().hasOnly(['every', 'weekday']) && sc.weekday is int && sc.weekday >= 1 && sc.weekday <= 7)
+        || (sc.get('every', '') == 'year' && sc.keys().hasOnly(['every', 'monthDay']) && sc.monthDay is string && sc.monthDay.matches('[0-1][0-9]-[0-3][0-9]')));
+    }
+    function validRule(d) {
+      return d.keys().hasOnly(['kind', 'mode', 'amountCents', 'note', 'schedule', 'startDate', 'endDate', 'bookedThrough', 'active',
+          'createdBy', 'createdAt', 'categoryId', 'pocketId', 'toPocketId', 'toSpace', 'paidBy', 'fromExpense'])
+        && d.keys().hasAll(['kind', 'mode', 'amountCents', 'note', 'schedule', 'startDate', 'bookedThrough', 'active', 'createdBy', 'createdAt'])
+        && d.kind in ['expense', 'income', 'transfer'] && d.mode in ['fixed', 'variable']
+        && d.amountCents is int && d.amountCents > 0 && d.amountCents <= 100000000
+        && d.note is string && d.note.size() <= 500
+        && validSchedule(d.schedule) && isDate(d.startDate) && isDate(d.bookedThrough)
+        && (!('endDate' in d) || isDate(d.endDate))
+        && d.active is bool && d.createdBy is string && d.createdAt is number
+        && (!('categoryId' in d) || (d.categoryId is string && d.categoryId.size() > 0 && d.categoryId.size() <= 64))
+        && (!('pocketId' in d) || d.pocketId is string)
+        && (d.kind != 'expense' || 'categoryId' in d)
+        && (d.kind == 'expense' || 'pocketId' in d)
+        && (d.kind != 'transfer' || ('toPocketId' in d && d.toPocketId is string && d.get('toSpace', '') in ['family', 'personal']))
+        && (d.kind == 'transfer' || (!('toPocketId' in d) && !('toSpace' in d)))
+        && (!('paidBy' in d) || (d.kind == 'expense' && d.paidBy is string))
+        && (!('fromExpense' in d) || d.fromExpense is string);
+    }
+    function createsRule() {
+      return validRule(request.resource.data) && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.active == true;
+    }
+    function editsRule() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return resource.data.createdBy == request.auth.uid && validRule(request.resource.data) && changed.size() > 0
+        && changed.hasOnly(['amountCents', 'note', 'active', 'categoryId', 'pocketId', 'toPocketId', 'endDate', 'bookedThrough'])
+        // Resuming a paused rule may move its cursor forward with it, so the paused dates are not booked.
+        && (!changed.hasAny(['bookedThrough'])
+          || (resource.data.active == false && request.resource.data.active == true
+            && request.resource.data.bookedThrough > resource.data.bookedThrough));
+    }
+    function advancesCursor() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookedThrough'])
+        && isDate(request.resource.data.bookedThrough)
+        && request.resource.data.bookedThrough > resource.data.bookedThrough;
+    }
+    // Others in the family may book a fixed rule that stays in the family, for its creator, while the creator is an
+    // active member (a removed member's rules stop).
+    function mayBookForOthers(fid, r) {
+      return r.mode == 'fixed' && r.active == true && r.get('toSpace', 'family') == 'family'
+        && exists(memberPath(fid, r.createdBy)) && get(memberPath(fid, r.createdBy)).data.active == true;
+    }
+    // A cursor moved by someone other than the creator must come with the booked item (no skipping fixed items).
+    function bookedAfter(fid, rid, r) {
+      let id = rid + '_' + request.resource.data.bookedThrough;
+      return (r.kind == 'expense' && existsAfter(/databases/$(database)/documents/families/$(fid)/expenses/$(id)))
+        || (r.kind == 'income' && existsAfter(/databases/$(database)/documents/families/$(fid)/entries/$(id)))
+        || (r.kind == 'transfer' && existsAfter(/databases/$(database)/documents/families/$(fid)/entries/$(id + '_out')));
+    }
+    function isBookingId(id) { return id.matches('[A-Za-z0-9]+_[0-9]{4}-[0-9]{2}-[0-9]{2}(_out|_in)?'); }
+    function familyRulePath(fid, rid) { return /databases/$(database)/documents/families/$(fid)/recurring/$(rid); }
+    function ownRulePath(rid) { return /databases/$(database)/documents/users/$(request.auth.uid)/recurring/$(rid); }
+    // Not later than tomorrow, by the server's clock (a phone's clock may be ahead by a time zone, not more).
+    function notFuture(date) {
+      let p = date.split('-');
+      return timestamp.date(int(p[0]), int(p[1]), int(p[2])) <= request.time + duration.value(1, 'd');
+    }
+    function bookingAt(p, familyRule, fid, d, id) {
+      let r = get(p).data;
+      let date = id.split('_')[1];
+      return r.active == true && r.bookedThrough < date && getAfter(p).data.bookedThrough == date
+        && d.date == date && notFuture(date) && d.createdBy == r.createdBy
+        && (r.mode == 'variable' || d.amountCents == r.amountCents)
+        // Everything else comes from the rule: category, note, pocket, payer.
+        && d.get('categoryId', '') == r.get('categoryId', '')
+        && (d.note == r.note || ('fromName' in d && d.note == ''))
+        && ((d.get('kind', '') == 'transferIn' && d.pocketId == r.get('toPocketId', ''))
+          || (d.get('kind', '') != 'transferIn' && d.get('pocketId', '') == r.get('pocketId', '')))
+        && (!('paidBy' in d) || d.paidBy == r.get('paidBy', r.createdBy))
+        && (request.auth.uid == r.createdBy || (familyRule && mayBookForOthers(fid, r)));
+    }
+    function bookedVia(p, familyRule, fid, d, id) { return exists(p) && bookingAt(p, familyRule, fid, d, id); }
+    // The rule may be the family's or the writer's own (a cross-space transfer lands in the other space).
+    function books(fid, d, id) {
+      let rid = id.split('_')[0];
+      return isBookingId(id)
+        && (bookedVia(familyRulePath(fid, rid), true, fid, d, id) || bookedVia(ownRulePath(rid), false, fid, d, id));
+    }
+    // An ordinary record is its writer's; a booked one is its rule creator's and passes the booking checks.
+    function ownsOrBooks(fid, d, id) {
+      return (!isBookingId(id) && d.createdBy == request.auth.uid) || books(fid, d, id);
+    }
+    function familyOf(uid) { return get(userPath(uid)).data.get('familyId', '-'); }
 
     match /users/{uid} {
       allow get: if isSelf(uid);
@@ -183,15 +278,23 @@ service cloud.firestore {
       match /entries/{id} {
         allow read: if isSelf(uid);
         allow create: if isSelf(uid) && hasSpace(uid) && validEntry(false, uid, id)
-          && hasPartnerAfter(get(userPath(uid)).data.get('familyId', '-'), id);
+          && request.resource.data.createdBy == uid && ownsOrBooks(familyOf(uid), request.resource.data, id)
+          && hasPartnerAfter(familyOf(uid), id);
         allow delete: if isSelf(uid) && resource.data.createdBy == request.auth.uid
           && partnerGoneAfter(get(userPath(uid)).data.get('familyId', '-'), id);
+      }
+
+      match /recurring/{rid} {
+        allow read, delete: if isSelf(uid);
+        allow create: if isSelf(uid) && hasSpace(uid) && createsRule() && !('paidBy' in request.resource.data);
+        allow update: if isSelf(uid) && (editsRule() || advancesCursor());
       }
 
       match /privateExpenses/{id} {
         allow read, delete: if isSelf(uid);
         // Only someone with a family or a personal space on record; this keeps strangers off the free quota.
-        allow create: if isSelf(uid) && exists(userPath(uid)) && hasSpace(uid) && validPrivate(uid);
+        allow create: if isSelf(uid) && exists(userPath(uid)) && hasSpace(uid) && validPrivate(uid)
+          && ownsOrBooks(familyOf(uid), request.resource.data, id);
         allow update: if isSelf(uid) && exists(userPath(uid)) && hasSpace(uid) && validPrivate(uid) && keepsOrigin();
       }
     }
@@ -246,14 +349,27 @@ service cloud.firestore {
       }
       match /entries/{id} {
         allow read: if isActive(fid);
-        allow create: if isActive(fid) && validEntry(true, fid, id) && hasPartnerAfter(fid, id);
+        allow create: if isActive(fid) && validEntry(true, fid, id) && ownsOrBooks(fid, request.resource.data, id)
+          && hasPartnerAfter(fid, id);
         allow delete: if isActive(fid) && resource.data.createdBy == request.auth.uid && partnerGoneAfter(fid, id);
+      }
+
+      match /recurring/{rid} {
+        allow read: if isActive(fid);
+        allow create: if isActive(fid) && createsRule()
+          && (!('paidBy' in request.resource.data) || exists(memberPath(fid, request.resource.data.paidBy)));
+        allow update: if isActive(fid) && (editsRule()
+          || (advancesCursor() && (resource.data.createdBy == request.auth.uid
+            || (mayBookForOthers(fid, resource.data) && bookedAfter(fid, rid, resource.data)))));
+        allow delete: if isActive(fid) && (resource.data.createdBy == request.auth.uid
+          || (isOwner(fid) && exists(memberPath(fid, resource.data.createdBy))
+            && get(memberPath(fid, resource.data.createdBy)).data.active == false));
       }
 
       match /expenses/{id} {
         allow read: if isActive(fid);
         allow create: if isActive(fid) && validExpense(request.resource.data) && pocketIn(true, fid, request.resource.data)
-          && request.resource.data.createdBy == request.auth.uid
+          && ownsOrBooks(fid, request.resource.data, id)
           && exists(memberPath(fid, request.resource.data.paidBy));
         allow update: if isActive(fid) && resource.data.createdBy == request.auth.uid
           && validExpense(request.resource.data) && keepsOrigin() && pocketIn(true, fid, request.resource.data)

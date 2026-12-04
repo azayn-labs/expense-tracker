@@ -48,5 +48,6 @@
     "test:rules": "firebase emulators:exec --only firestore --project demo-azayn \"jest -c jest.rules.config.js --runInBand\"",
     "deploy:rules": "node scripts/deploy-rules.js"
   },
-  "private": true
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0"
 }

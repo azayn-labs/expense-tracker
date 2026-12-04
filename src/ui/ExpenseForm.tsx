@@ -4,6 +4,7 @@ import { addDays } from '../domain/dates';
 import type { ExpenseInput } from '../domain/documents';
 import { parseAmount } from '../domain/money';
 import type { Pocket } from '../domain/pockets';
+import { repeatSchedule, scheduleText, type RuleMode } from '../domain/recurring';
 import { spaceOf, visibilityOf, type Category, type Expense, type Member, type Space } from '../domain/types';
 import { Button, Chip, inputStyle, Section } from './controls';
 import { categoryIcon } from './categoryIcons';
@@ -11,6 +12,9 @@ import { fontSize, radius, spacing } from './look/metrics';
 import { Text, TextInput } from './Text';
 import { column } from './theme';
 import { makeStyles, useTheme } from './ThemeProvider';
+
+export interface Repeat { every: 'month' | 'week' | 'year'; mode: RuleMode }
+const EVERY = ['month', 'week', 'year'] as const;
 
 interface Props {
   /** The space on screen: a new expense is saved there; an existing one stays in its own. */
@@ -25,7 +29,10 @@ interface Props {
   pockets?: Pocket[];
   /** Opened from a pocket: that pocket is chosen. */
   presetPocketId?: string;
-  onSave: (input: ExpenseInput) => void;
+  /** A rule already repeats this expense (made with Repeat): it is not offered again. */
+  repeating?: boolean;
+  /** `repeat` is set when the user turned Repeat on: the expense then also becomes a recurring rule. */
+  onSave: (input: ExpenseInput, repeat?: Repeat) => void;
   onDelete?: () => void;
   onMove?: (to: Space) => void;
   /** False without an active family: there is nowhere to move a personal expense to. */
@@ -34,7 +41,7 @@ interface Props {
 
 const editableAmount = (cents: number) => `${Math.floor(Math.abs(cents) / 100)},${String(Math.abs(cents) % 100).padStart(2, '0')}`;
 
-export function ExpenseForm({ space, initial, uid, today, lastCategoryId, members, categories, pockets = [], presetPocketId, onSave, onDelete, onMove, canMoveToFamily = true }: Props) {
+export function ExpenseForm({ space, initial, uid, today, lastCategoryId, members, categories, pockets = [], presetPocketId, repeating = false, onSave, onDelete, onMove, canMoveToFamily = true }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const readOnly = initial !== undefined && initial.createdBy !== uid;
@@ -44,11 +51,15 @@ export function ExpenseForm({ space, initial, uid, today, lastCategoryId, member
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? lastCategoryId ?? categories[0]?.id ?? 'other');
   const [note, setNote] = useState(initial?.note ?? '');
   const [pocketId, setPocketId] = useState<string | null>(initial?.pocketId ?? presetPocketId ?? null);
+  const [every, setEvery] = useState<Repeat['every'] | null>(null);
+  const [repeatMode, setRepeatMode] = useState<RuleMode>('fixed');
   const [paidBy, setPaidBy] = useState(initial?.paidBy ?? uid);
   const visibility = initial?.visibility ?? visibilityOf(space);
   const [confirmMove, setConfirmMove] = useState(false);
 
   const cents = parseAmount(amount);
+  // A refund, someone else's expense, or one a rule booked ({rule}_{date}) cannot repeat.
+  const canRepeat = !readOnly && !refund && !repeating && !(initial?.id.includes('_') ?? false);
   const save = () => {
     if (cents === null) return;
     onSave({
@@ -57,7 +68,7 @@ export function ExpenseForm({ space, initial, uid, today, lastCategoryId, member
       paidBy: visibility === 'private' ? uid : paidBy,
       visibility,
       pocketId,
-    });
+    }, canRepeat && every ? { every, mode: repeatMode } : undefined);
   };
 
   return (
@@ -116,6 +127,21 @@ export function ExpenseForm({ space, initial, uid, today, lastCategoryId, member
           </Section>
         )}
 
+        {canRepeat && (
+          <Section title="Repeat">
+            <Chip label="Off" selected={every === null} onPress={() => setEvery(null)} />
+            {EVERY.map((e) => (
+              <Chip key={e} label={scheduleText(repeatSchedule(e, date))} icon="repeat-outline" selected={every === e} onPress={() => setEvery(e)} />
+            ))}
+          </Section>
+        )}
+        {canRepeat && every && (
+          <View style={styles.repeatModes}>
+            <Chip label="Same amount, book it automatically" selected={repeatMode === 'fixed'} onPress={() => setRepeatMode('fixed')} />
+            <Chip label="Ask me to confirm the amount" selected={repeatMode === 'variable'} onPress={() => setRepeatMode('variable')} />
+          </View>
+        )}
+
         {visibility === 'shared' && (
           <Section title="Paid by">
             {members.filter((m) => m.active || m.uid === paidBy).map((m) => (
@@ -170,5 +196,6 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   negative: { color: c.error },
   footer: { ...column, padding: spacing.lg },
   move: { gap: spacing.sm },
+  repeatModes: { gap: spacing.sm, alignItems: 'flex-start', marginTop: -spacing.md },
   destination: { color: c.textSecondary, fontSize: fontSize.sm, fontWeight: '600', textAlign: 'center', textTransform: 'uppercase', letterSpacing: 1.2 },
 }));

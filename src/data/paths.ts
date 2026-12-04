@@ -21,3 +21,7 @@ export const pockets = (s: SpacePath) => `${spaceRoot(s)}/pockets`;
 export const pocketDoc = (s: SpacePath, id: string) => `${spaceRoot(s)}/pockets/${id}`;
 export const entries = (s: SpacePath) => `${spaceRoot(s)}/entries`;
 export const entryDoc = (s: SpacePath, id: string) => `${spaceRoot(s)}/entries/${id}`;
+export const recurring = (s: SpacePath) => `${spaceRoot(s)}/recurring`;
+export const ruleDoc = (s: SpacePath, id: string) => `${spaceRoot(s)}/recurring/${id}`;
+/** An expense document in the space: the family's shared expenses or the person's private ones. */
+export const expenseDoc = (s: SpacePath, id: string) => (s.space === 'family' ? `${spaceRoot(s)}/expenses/${id}` : `users/${s.uid}/privateExpenses/${id}`);

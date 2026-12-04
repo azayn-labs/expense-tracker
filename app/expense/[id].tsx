@@ -9,7 +9,7 @@ import { offerUndo } from '../../src/ui/undo';
 
 export default function ExpenseScreen() {
   const { id, pocketId } = useLocalSearchParams<{ id: string; pocketId?: string }>();
-  const { uid, expenses, categories, members, pockets, add, edit, move, remove, familyState } = useSession();
+  const { uid, expenses, categories, members, pockets, add, edit, move, remove, familyState, addRepeating, repeatExpense, rules } = useSession();
   const { space } = useSpace();
   // Held for the life of the screen, so a move or sync underneath does not swap the form out.
   const [initial] = useState(() => expenses.find((e) => e.id === id));
@@ -25,9 +25,13 @@ export default function ExpenseScreen() {
       categories={categories}
       pockets={pockets}
       presetPocketId={pocketId}
+      repeating={initial !== undefined && rules.some((r) => r.fromExpense === initial.id)}
       members={members}
-      onSave={(input) => {
-        if (initial) edit(initial, input);
+      onSave={(input, repeat) => {
+        if (initial) {
+          edit(initial, input);
+          if (repeat) repeatExpense({ ...initial, ...input }, repeat.every, repeat.mode);
+        } else if (repeat) addRepeating(input, repeat.every, repeat.mode);
         else add(input);
         router.back();
       }}

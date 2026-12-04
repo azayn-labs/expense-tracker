@@ -12,7 +12,7 @@ const existing: Expense = {
 beforeEach(() => commit.mockClear());
 
 test('adds shared and private expenses to their own places', () => {
-  expect(actions.add(input)).toBeUndefined();
+  expect(actions.add(input)).toBe('n1'); // the id, synchronously: never a promise to wait on
   expect(commit.mock.calls[0][0][0]).toMatchObject({ op: 'set', path: 'families/f1/expenses/n1', data: { paidBy: 'ana' } });
   actions.add({ ...input, visibility: 'private' });
   expect(commit.mock.calls[1][0][0]).toMatchObject({ path: 'users/me/privateExpenses/n1', data: { paidBy: 'me' } });
@@ -52,4 +52,10 @@ test('an expense paid from a pocket keeps it, and an edit can change or remove i
 test('an edit that does not mention a pocket leaves it alone', () => {
   actions.edit({ ...existing, pocketId: 'groceries' }, { ...input, amountCents: 300 });
   expect(commit.mock.calls[0][0][0].data).not.toHaveProperty('pocketId');
+});
+
+test('add returns the new expense id (Repeat links its rule to it)', () => {
+  const id = actions.add(input);
+  expect(typeof id).toBe('string');
+  expect(commit.mock.calls[0][0][0].path.endsWith(`/${id}`)).toBe(true);
 });
