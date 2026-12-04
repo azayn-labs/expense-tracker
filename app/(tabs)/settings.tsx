@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { shareCsv } from '../../src/data/export';
 import { toCsv } from '../../src/domain/csv';
+import { isInviteEmail } from '../../src/domain/email';
 import { categoryIcon } from '../../src/ui/categoryIcons';
 import { Button, Chip, inputStyle, panelStyle, Section } from '../../src/ui/controls';
 import { PRIVACY } from '../../src/ui/Gate';
@@ -46,7 +47,7 @@ export default function Settings() {
         <View style={styles.group}>
           <TextInput accessibilityLabel="Email to invite" placeholder="Their Google email address" placeholderTextColor={colors.textTertiary} selectionColor={colors.primary} cursorColor={colors.primary}
             value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} />
-          <Button label="Invite" icon="person-add-outline" disabled={!/^\S+@\S+\.\S+$/.test(email.trim())}
+          <Button label="Invite" icon="person-add-outline" disabled={!isInviteEmail(email)}
             onPress={() => { invite(email); setInvited(email.trim()); setEmail(''); }} />
           {invited && <Text style={styles.text}>Invite saved for {invited}. Send them the app yourself; they sign in with that address.</Text>}
         </View>

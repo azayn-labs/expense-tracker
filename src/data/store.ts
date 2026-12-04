@@ -10,8 +10,11 @@ export interface Doc {
   pending: boolean;
 }
 
-/** Resolves only once the server has the batch, so the UI must not wait for it. */
-export function commit(writes: Write[]): Promise<void> {
+/**
+ * Resolves only once the server has the batch, so the UI must not wait for it. Async, so even a synchronous
+ * failure (an invalid path) arrives as a rejection the caller's .catch handles, never as a crash.
+ */
+export async function commit(writes: Write[]): Promise<void> {
   const db = getFirestore();
   const batch = writeBatch(db);
   for (const w of writes) {
