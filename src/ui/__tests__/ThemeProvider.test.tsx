@@ -44,22 +44,22 @@ test('paints the stored colour theme and appearance', async () => {
   expect(latest.colorThemeId).toBe('orange');
 });
 
-test('setPreference switches appearance and saves both choices', async () => {
+test('setPreference switches appearance and saves only that', async () => {
   mockPhone = 'light';
   mockStore.look = { theme: 'system', colorTheme: 'rose' };
   await renderProbe();
   await act(async () => latest.setPreference('dark'));
   expect(latest.colors).toMatchObject(resolveColorTheme('rose').dark.colors);
   expect(screen.getByText('dark')).toBeTruthy();
-  expect(mockStore.saved).toEqual([{ theme: 'dark', colorTheme: 'rose' }]);
+  expect(mockStore.saved).toEqual([{ theme: 'dark' }]); // only what changed: the space in the file must survive
 });
 
-test('setColorTheme repaints and saves both choices', async () => {
+test('setColorTheme repaints and saves only that', async () => {
   mockStore.look = { theme: 'light', colorTheme: 'azayn' };
   await renderProbe();
   await act(async () => latest.setColorTheme('mono'));
   expect(latest.colors).toMatchObject(resolveColorTheme('mono').light.colors);
-  expect(mockStore.saved).toEqual([{ theme: 'light', colorTheme: 'mono' }]);
+  expect(mockStore.saved).toEqual([{ colorTheme: 'mono' }]);
 });
 
 describe('Android UI the app does not draw (dialogs, switches, window)', () => {

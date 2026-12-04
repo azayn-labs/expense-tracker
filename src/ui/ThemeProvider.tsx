@@ -32,7 +32,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Theme>(() => {
     const variant = resolveColorTheme(look.colorTheme)[scheme];
-    const update = (next: StoredLook) => { setLook(next); saveLook(next); };
+    // Save only the changed choice: the file also holds the space, which this provider's copy may have outdated.
+    const update = (patch: Partial<StoredLook>) => { setLook({ ...look, ...patch }); saveLook(patch); };
     return {
       colors: variant.colors,
       action: variant.action,
@@ -40,9 +41,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       aurora: variant.aurora,
       scheme,
       preference: look.theme,
-      setPreference: (theme) => update({ ...look, theme }),
+      setPreference: (theme) => update({ theme }),
       colorThemeId: look.colorTheme,
-      setColorTheme: (colorTheme) => update({ ...look, colorTheme }),
+      setColorTheme: (colorTheme) => update({ colorTheme }),
     };
   }, [scheme, look]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

@@ -27,7 +27,7 @@ test('choosing Dark selects it and saves it', async () => {
   await fireEvent.press(option('Dark'));
   expect(option('Dark')).toBeSelected();
   expect(option('System')).not.toBeSelected();
-  expect(mockSaved).toEqual([{ theme: 'dark', colorTheme: 'azayn' }]);
+  expect(mockSaved).toEqual([{ theme: 'dark' }]);
 });
 
 test('all seven colour themes are offered, Azayn Blue selected by default', async () => {
@@ -43,7 +43,7 @@ test('choosing Orange selects it and saves it', async () => {
   await fireEvent.press(option('Orange'));
   expect(option('Orange')).toBeSelected();
   expect(option('Azayn Blue')).not.toBeSelected();
-  expect(mockSaved).toEqual([{ theme: 'system', colorTheme: 'orange' }]);
+  expect(mockSaved).toEqual([{ colorTheme: 'orange' }]);
 });
 
 test('headings and unselected segments are readable on the ground (textSecondary)', async () => {
