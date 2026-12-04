@@ -10,6 +10,8 @@ import { PRIVACY } from '../../src/ui/Gate';
 import { fontSize, spacing } from '../../src/ui/look/metrics';
 import { useTabBarSpace } from '../../src/ui/FloatingTabBar';
 import { Screen } from '../../src/ui/Screen';
+import { useSpaceReady } from '../../src/ui/SpacePanel';
+import { useSpace } from '../../src/ui/SpaceProvider';
 import { useSession } from '../../src/ui/SessionProvider';
 import { Text, TextInput } from '../../src/ui/Text';
 import { ThemePicker } from '../../src/ui/ThemePicker';
@@ -18,13 +20,16 @@ import { makeStyles, useTheme } from '../../src/ui/ThemeProvider';
 
 export default function Settings() {
   const styles = useStyles();
-  const space = useTabBarSpace();
+  const barSpace = useTabBarSpace();
   const { colors } = useTheme();
   const { uid, family, expenses, categories, members, invite, removeMember, addCategory, setCategoryArchived, leave } = useSession();
   const [email, setEmail] = useState('');
   const [category, setCategory] = useState('');
   const [invited, setInvited] = useState<string | null>(null);
   const owner = family?.ownerUid === uid;
+  const { space } = useSpace();
+  const ready = useSpaceReady();
+  const inFamily = space === 'family' && family !== null;
 
   const confirmRemove = (id: string, name: string) =>
     Alert.alert(`Remove ${name}?`, 'They lose access. Their shared expenses stay.', [
@@ -33,8 +38,9 @@ export default function Settings() {
     ]);
 
   return (
-    <Screen title="Settings">
-    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space + spacing.xxl }]} keyboardShouldPersistTaps="handled">
+    <Screen title="Settings" spaces>
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: barSpace + spacing.xxl }]} keyboardShouldPersistTaps="handled">
+      {inFamily && (<>
       <View style={styles.family}>
         <Text style={styles.label}>Family</Text>
         <Text style={styles.title}>{family?.name}</Text>
@@ -54,7 +60,9 @@ export default function Settings() {
           {invited && <Text style={styles.text}>Invite saved for {invited}. Send them the app yourself; they sign in with that address.</Text>}
         </View>
       )}
-      <Section title="Categories (tap to hide or show)">
+      </>)}
+      {ready && (<>
+      <Section title={`${space === 'family' ? 'Family' : 'Personal'} categories (tap to hide or show)`}>
         {categories.map((c) => (
           <Chip key={c.id} label={c.archived ? `${c.name} (hidden)` : c.name} icon={categoryIcon(c.id)} selected={!c.archived}
             onPress={() => setCategoryArchived(c.id, !c.archived)} />
@@ -65,10 +73,11 @@ export default function Settings() {
           value={category} onChangeText={setCategory} maxLength={40} style={styles.input} />
         <Button label="Add category" icon="add-circle-outline" disabled={!category.trim()} onPress={() => { addCategory(category.trim()); setCategory(''); }} />
       </View>
+      </>)}
       <ThemePicker />
-      <Button label="Recently deleted" icon="time-outline" kind="secondary" onPress={() => router.push('/deleted')} />
-      <Button label="Export CSV (includes your private expenses)" icon="download-outline" kind="secondary"
-        onPress={() => { shareCsv(toCsv(expenses, categories, members)).catch((e) => Alert.alert('Export failed', e.message)); }} />
+      {ready && <Button label="Recently deleted" icon="time-outline" kind="secondary" onPress={() => router.push('/deleted')} />}
+      {ready && <Button label={space === 'family' ? 'Export family CSV' : 'Export personal CSV'} icon="download-outline" kind="secondary"
+        onPress={() => { shareCsv(toCsv(expenses, categories, members)).catch((e) => Alert.alert('Export failed', e.message)); }} />}
       <Text style={styles.text}>{PRIVACY}</Text>
       <Button label="Sign out" icon="log-out-outline" kind="danger" onPress={leave} />
     </ScrollView>

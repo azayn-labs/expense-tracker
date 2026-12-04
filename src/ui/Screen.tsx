@@ -6,11 +6,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontSize, radius, spacing } from './look/metrics';
 import { ScreenBackground } from './ScreenBackground';
+import { SpaceSwitch } from './SpaceSwitch';
 import { column } from './theme';
 import { Text } from './Text';
 import { makeStyles, useTheme } from './ThemeProvider';
 
-export function Screen({ title, back, children }: { title: string; back?: boolean; children: React.ReactNode }) {
+export function Screen({ title, back, spaces, children }: { title: string; back?: boolean; spaces?: boolean; children: React.ReactNode }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -24,6 +25,7 @@ export function Screen({ title, back, children }: { title: string; back?: boolea
         )}
         <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>{title}</Text>
       </View>
+      {spaces && <SpaceSwitch />}
       {children}
     </ScreenBackground>
   );

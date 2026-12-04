@@ -9,6 +9,7 @@ import { fontSize, radius, spacing } from '../../src/ui/look/metrics';
 import { shadow } from '../../src/ui/look/tokens';
 import { useTabBarSpace } from '../../src/ui/FloatingTabBar';
 import { Screen } from '../../src/ui/Screen';
+import { SpacePanel, useSpaceReady } from '../../src/ui/SpacePanel';
 import { useSession } from '../../src/ui/SessionProvider';
 import { Text } from '../../src/ui/Text';
 import { column } from '../../src/ui/theme';
@@ -18,50 +19,53 @@ import { lastDeleted } from '../../src/ui/undo';
 export default function Expenses() {
   const styles = useStyles();
   const { colors, action } = useTheme();
-  const space = useTabBarSpace();
+  const barSpace = useTabBarSpace();
   const { expenses, error, dismissError, restore } = useSession();
+  const ready = useSpaceReady();
   const [, redraw] = useState(0);
   const visible = expenses.filter((e) => e.deletedAt === null);
   const undoable: Expense | undefined = expenses.find((e) => e.id === lastDeleted.id && e.deletedAt !== null);
 
   return (
-    <Screen title="Expenses">
+    <Screen title="Expenses" spaces>
       {error && (
         <Pressable accessibilityRole="button" onPress={dismissError} style={styles.error}>
           <Ionicons name="warning-outline" size={16} color={colors.warning} />
           <Text style={styles.errorText}>Sync problem: {error} (tap to dismiss)</Text>
         </Pressable>
       )}
+      {!ready ? <SpacePanel /> : (
       <FlatList
         data={visible}
         keyExtractor={(e) => `${e.visibility}/${e.id}`}
-        contentContainerStyle={[styles.list, { paddingBottom: space + 100 }]}
+        contentContainerStyle={[styles.list, { paddingBottom: barSpace + 100 }]}
         ListEmptyComponent={<Text style={styles.empty}>No expenses yet. Tap + to add one.</Text>}
         renderItem={({ item }) => (
           <ExpenseRow expense={item} onPress={() => router.push({ pathname: '/expense/[id]', params: { id: item.id } })} />
         )}
       />
+      )}
       {undoable && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Expense deleted. Undo"
-          style={[styles.undo, { bottom: space + 28 }]}
+          style={[styles.undo, { bottom: barSpace + 28 }]}
           onPress={() => { restore(undoable); lastDeleted.id = null; redraw((n) => n + 1); }}
         >
           <Ionicons name="arrow-undo-outline" size={18} color={colors.primary} />
           <Text style={styles.undoText}>Expense deleted · Undo</Text>
         </Pressable>
       )}
-      <Pressable
+      {ready && <Pressable
         accessibilityRole="button"
         accessibilityLabel="Add expense"
-        style={({ pressed }) => [styles.add, { bottom: space + 20 }, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.add, { bottom: barSpace + 20 }, pressed && styles.pressed]}
         onPress={() => router.push({ pathname: '/expense/[id]', params: { id: 'new' } })}
       >
         <LinearGradient colors={action} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.addFill}>
           <Ionicons name="add" size={32} color={colors.onAction} />
         </LinearGradient>
-      </Pressable>
+      </Pressable>}
     </Screen>
   );
 }

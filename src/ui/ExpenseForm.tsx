@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 import { addDays } from '../domain/dates';
 import type { ExpenseInput } from '../domain/documents';
 import { parseAmount } from '../domain/money';
-import type { Category, Expense, Member, Visibility } from '../domain/types';
+import { spaceOf, visibilityOf, type Category, type Expense, type Member, type Space } from '../domain/types';
 import { Button, Chip, inputStyle, Section } from './controls';
 import { categoryIcon } from './categoryIcons';
 import { fontSize, radius, spacing } from './look/metrics';
@@ -12,6 +12,8 @@ import { column } from './theme';
 import { makeStyles, useTheme } from './ThemeProvider';
 
 interface Props {
+  /** The space on screen: a new expense is saved there; an existing one stays in its own. */
+  space: Space;
   initial?: Expense;
   uid: string;
   today: string;
@@ -20,11 +22,12 @@ interface Props {
   categories: Category[];
   onSave: (input: ExpenseInput) => void;
   onDelete?: () => void;
+  onMove?: (to: Space) => void;
 }
 
 const editableAmount = (cents: number) => `${Math.floor(Math.abs(cents) / 100)},${String(Math.abs(cents) % 100).padStart(2, '0')}`;
 
-export function ExpenseForm({ initial, uid, today, lastCategoryId, members, categories, onSave, onDelete }: Props) {
+export function ExpenseForm({ space, initial, uid, today, lastCategoryId, members, categories, onSave, onDelete, onMove }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const readOnly = initial !== undefined && initial.createdBy !== uid;
@@ -34,7 +37,8 @@ export function ExpenseForm({ initial, uid, today, lastCategoryId, members, cate
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? lastCategoryId ?? categories[0]?.id ?? 'other');
   const [note, setNote] = useState(initial?.note ?? '');
   const [paidBy, setPaidBy] = useState(initial?.paidBy ?? uid);
-  const [visibility, setVisibility] = useState<Visibility>(initial?.visibility ?? 'shared');
+  const visibility = initial?.visibility ?? visibilityOf(space);
+  const [confirmMove, setConfirmMove] = useState(false);
 
   const cents = parseAmount(amount);
   const save = () => {
@@ -93,14 +97,6 @@ export function ExpenseForm({ initial, uid, today, lastCategoryId, members, cate
           ))}
         </Section>
 
-        <Section title="Who can see it">
-          <Chip label="Shared" icon="people-outline" selected={visibility === 'shared'} disabled={readOnly} onPress={() => setVisibility('shared')} />
-          <Chip label="Only me" icon="lock-closed-outline" selected={visibility === 'private'} disabled={readOnly} onPress={() => setVisibility('private')} />
-        </Section>
-        {initial?.visibility === 'shared' && visibility === 'private' && (
-          <Text style={styles.notice}>Others may already have seen this expense.</Text>
-        )}
-
         {visibility === 'shared' && (
           <Section title="Paid by">
             {members.filter((m) => m.active || m.uid === paidBy).map((m) => (
@@ -114,6 +110,20 @@ export function ExpenseForm({ initial, uid, today, lastCategoryId, members, cate
           <Text style={styles.date}>{date === today ? 'Today' : date}</Text>
           <Chip icon="chevron-forward" accessibilityLabel="Later date" selected={false} disabled={readOnly || date >= today} onPress={() => setDate(addDays(date, 1))} />
         </Section>
+
+        {!readOnly && initial && onMove && (spaceOf(visibility) === 'family' ? (
+          confirmMove ? (
+            <View style={styles.move}>
+              <Text style={styles.notice}>Others in the family may already have seen this expense.</Text>
+              <Button label="Move" icon="lock-closed-outline" kind="secondary" onPress={() => onMove('personal')} />
+              <Button label="Keep in Family" kind="secondary" onPress={() => setConfirmMove(false)} />
+            </View>
+          ) : (
+            <Button label="Move to Personal" icon="lock-closed-outline" kind="secondary" onPress={() => setConfirmMove(true)} />
+          )
+        ) : (
+          <Button label="Move to Family" icon="people-outline" kind="secondary" onPress={() => onMove('family')} />
+        ))}
 
         {!readOnly && onDelete && <Button label="Delete" icon="trash-outline" kind="danger" onPress={onDelete} />}
       </ScrollView>
@@ -140,4 +150,5 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   minus: { fontSize: 48, fontWeight: '700' },
   negative: { color: c.error },
   footer: { ...column, padding: spacing.lg },
+  move: { gap: spacing.sm },
 }));
