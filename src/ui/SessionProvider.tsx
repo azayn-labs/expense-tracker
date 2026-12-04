@@ -268,7 +268,7 @@ function ReadySession({ user, userSnap, familyState, familyId, personal, error, 
   // server (a cached cursor could be stale; the rules would refuse it anyway) and its pockets have loaded (a transfer
   // records pocket names). Booked keys are remembered so a re-render does not repeat a write before the snapshot
   // catches up.
-  const toRule = (d: Doc) => ({ ...d.data, id: d.id }) as Rule;
+  const toRule = (d: Doc) => ({ ...d.data, id: d.id, pending: d.pending }) as Rule;
   const rulesOf = { family: familyRuleDocs.map(toRule), personal: personalRuleDocs.map(toRule) };
   const loadOf = { family: familyRuleLoad, personal: personalRuleLoad };
   const pathOf = { family: familyPath, personal: personalPath };

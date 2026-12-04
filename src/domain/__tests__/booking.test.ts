@@ -38,3 +38,8 @@ test('a paused rule produces nothing', () => {
   const plan = planBookings([r({ active: false }), r({ active: false, mode: 'variable' })], today, 'ana', 'family', ['ana']);
   expect(plan).toEqual({ book: [], due: [], stopped: [] });
 });
+
+test('a rule still waiting to sync books nothing yet (the server would refuse it)', () => {
+  expect(planBookings([r({ pending: true })], today, 'ana', 'family', ['ana']).book).toEqual([]);
+  expect(planBookings([r({ pending: true, mode: 'variable' })], today, 'ana', 'family', ['ana']).due).toHaveLength(1);
+});

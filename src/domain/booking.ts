@@ -17,6 +17,9 @@ export function planBookings(rules: Rule[], today: string, uid: string, space: S
       if (rule.createdBy === uid) due.push({ rule, date: dates[0] });
       continue;
     }
+    // Not while the rule itself is still waiting to sync: the server checks the booking against its copy of the rule,
+    // which does not exist yet (seen on the emulator, 2026-12-04: a rule made today, booked at once, was refused).
+    if (rule.pending) continue;
     // A rule reaching into a personal space can only be booked from its creator's phone.
     const othersMay = space === 'family' && (rule.toSpace ?? 'family') === 'family';
     if (rule.createdBy === uid || othersMay) for (const date of dates) book.push({ rule, date });
