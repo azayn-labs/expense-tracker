@@ -1,7 +1,12 @@
+// Buttons, chips, sections and field/panel styles after Azayn Health's shared/ui (healthu @ 26362f7):
+// action-button.tsx, chip.tsx, text-field.tsx and panel.tsx.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { IconName } from './categoryIcons';
-import { makeStyles, useTheme } from './ThemeProvider';
+import { fontSize, radius, spacing } from './look/metrics';
+import { Text } from './Text';
+import { makeStyles, useTheme, type Palette } from './ThemeProvider';
 
 interface ChipProps {
   label?: string;
@@ -15,7 +20,7 @@ interface ChipProps {
 export function Chip({ label, icon, accessibilityLabel, selected, disabled, onPress }: ChipProps) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const tint = selected ? colors.onPrimary : colors.text;
+  const tint = selected ? colors.primary : colors.textSecondary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -24,36 +29,53 @@ export function Chip({ label, icon, accessibilityLabel, selected, disabled, onPr
       disabled={disabled}
       onPress={onPress}
       // Only icon-only chips (arrows) dim when disabled; disabled member chips must not look inactive.
-      style={[styles.chip, selected && styles.selected, disabled && !label && styles.disabled]}
+      style={[styles.chip, selected && styles.chipSelected, disabled && !label && styles.disabled]}
     >
-      {icon && <Ionicons name={icon} size={18} color={tint} />}
-      {label ? <Text style={[styles.chipText, selected && styles.selectedText]}>{label}</Text> : null}
+      {icon && <Ionicons name={icon} size={17} color={tint} />}
+      {label ? <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>{label}</Text> : null}
     </Pressable>
   );
 }
+
+// Two stops because LinearGradient needs at least two; both transparent, so it draws nothing. Health keeps one
+// gradient mounted for every variant: swapping it in and out blanked buttons on Android's new architecture.
+const TRANSPARENT = ['transparent', 'transparent'] as const;
 
 interface ButtonProps {
   label: string;
   icon?: IconName;
   onPress: () => void;
   disabled?: boolean;
-  kind?: 'primary' | 'danger';
+  kind?: 'primary' | 'secondary' | 'danger';
 }
 
 export function Button({ label, icon, onPress, disabled, kind = 'primary' }: ButtonProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
-  const tint = kind === 'danger' ? colors.danger : colors.onPrimary;
+  const { colors, action } = useTheme();
+  const tint = kind === 'primary' ? colors.onAction : kind === 'danger' ? colors.error : colors.textPrimary;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.button, kind === 'danger' && styles.dangerButton, disabled && styles.disabled]}
+      style={({ pressed }) => [
+        styles.button,
+        kind === 'secondary' && styles.secondary,
+        kind === 'danger' && styles.danger,
+        disabled && styles.disabled,
+        pressed && !disabled && styles.pressed,
+      ]}
     >
-      {icon && <Ionicons name={icon} size={20} color={tint} />}
-      <Text style={[styles.buttonText, { color: tint }]}>{label}</Text>
+      <LinearGradient
+        colors={kind === 'primary' ? action : TRANSPARENT}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.fill, kind === 'primary' ? styles.primaryEdge : styles.plainEdge]}
+      >
+        {icon && <Ionicons name={icon} size={17} color={tint} />}
+        <Text style={[styles.buttonLabel, { color: tint }]}>{label}</Text>
+      </LinearGradient>
     </Pressable>
   );
 }
@@ -68,19 +90,49 @@ export function Section({ title, children }: { title: string; children: React.Re
   );
 }
 
+/** Azayn Health's text field box. */
+export const inputStyle = (c: Palette) => ({
+  borderWidth: 1,
+  borderColor: c.borderStrong,
+  borderRadius: radius.md,
+  paddingHorizontal: spacing.lg,
+  paddingVertical: spacing.md,
+  color: c.textPrimary,
+  backgroundColor: c.inputGlass,
+  fontSize: fontSize.lg,
+  fontWeight: '500' as const,
+});
+
+/** Azayn Health's solid panel: surface, hairline border, rounded. */
+export const panelStyle = (c: Palette) => ({
+  backgroundColor: c.surface,
+  borderWidth: 1,
+  borderColor: c.border,
+  borderRadius: radius.lg,
+});
+
 const useStyles = makeStyles((c) => StyleSheet.create({
   chip: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10,
-    borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.card,
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingVertical: spacing.sm, paddingHorizontal: spacing.md + 2,
+    borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.controlGlass,
   },
-  selected: { backgroundColor: c.violet, borderColor: c.violet },
-  chipText: { color: c.text },
-  selectedText: { color: c.onPrimary, fontWeight: '600' },
-  button: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, backgroundColor: c.violet, borderRadius: 12, paddingVertical: 15 },
-  dangerButton: { backgroundColor: 'transparent' },
-  disabled: { opacity: 0.4 },
-  buttonText: { fontWeight: '700', fontSize: 16 },
-  section: { gap: 8 },
-  title: { color: c.muted, fontWeight: '600' },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  chipSelected: { borderColor: c.primary, backgroundColor: c.primaryTint },
+  chipLabel: { color: c.textSecondary, fontSize: fontSize.md, fontWeight: '500' },
+  chipLabelSelected: { color: c.primary, fontWeight: '600' },
+  button: { overflow: 'hidden', borderRadius: radius.lg },
+  secondary: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.borderStrong },
+  danger: { backgroundColor: c.errorBg, borderWidth: 1, borderColor: c.error },
+  fill: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    minHeight: 48, paddingHorizontal: 20, borderRadius: radius.lg, borderWidth: 1,
+  },
+  primaryEdge: { borderColor: 'rgba(255, 255, 255, 0.22)' },
+  plainEdge: { borderColor: 'transparent' },
+  buttonLabel: { fontSize: 15, fontWeight: '600', textAlign: 'center', letterSpacing: 0.3 },
+  disabled: { opacity: 0.5 },
+  pressed: { transform: [{ scale: 0.97 }] },
+  section: { gap: spacing.sm },
+  title: { color: c.textTertiary, fontSize: fontSize.xs, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1.2 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
 }));

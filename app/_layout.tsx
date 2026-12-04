@@ -1,13 +1,14 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { FontGate } from '../src/ui/FontGate';
 import { SessionProvider } from '../src/ui/SessionProvider';
 import { ThemeProvider, useTheme } from '../src/ui/ThemeProvider';
 
 function Screens() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   return (
     <SessionProvider>
-      <StatusBar style="light" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{
         headerStyle: { backgroundColor: colors.navy },
         headerTintColor: colors.onNavy,
@@ -24,7 +25,9 @@ function Screens() {
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <Screens />
+      <FontGate>
+        <Screens />
+      </FontGate>
     </ThemeProvider>
   );
 }
