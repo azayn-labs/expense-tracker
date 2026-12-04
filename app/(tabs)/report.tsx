@@ -81,5 +81,5 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   detail: { color: colors.muted, fontSize: 13 },
   line: { gap: 4 },
   label: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  bar: { height: 6, borderRadius: 3, backgroundColor: colors.violet },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
 }));

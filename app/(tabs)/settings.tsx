@@ -7,6 +7,7 @@ import { categoryIcon } from '../../src/ui/categoryIcons';
 import { Button, Chip, Section } from '../../src/ui/controls';
 import { PRIVACY } from '../../src/ui/Gate';
 import { useSession } from '../../src/ui/SessionProvider';
+import { ThemePicker } from '../../src/ui/ThemePicker';
 import { column } from '../../src/ui/theme';
 import { makeStyles, useTheme } from '../../src/ui/ThemeProvider';
 
@@ -54,6 +55,7 @@ export default function Settings() {
           value={category} onChangeText={setCategory} maxLength={40} keyboardAppearance={scheme} style={styles.input} />
         <Button label="Add category" icon="add-circle-outline" disabled={!category.trim()} onPress={() => { addCategory(category.trim()); setCategory(''); }} />
       </View>
+      <ThemePicker />
       <Button label="Recently deleted" icon="time-outline" onPress={() => router.push('/deleted')} />
       <Button label="Export CSV (includes your private expenses)" icon="download-outline"
         onPress={() => { shareCsv(toCsv(expenses, categories, members)).catch((e) => Alert.alert('Export failed', e.message)); }} />

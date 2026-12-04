@@ -14,7 +14,7 @@ const config: ExpoConfig = {
   version: '1.0.0',
   orientation: 'default',
   icon: './assets/icon.png',
-  userInterfaceStyle: 'light',
+  userInterfaceStyle: 'automatic',
   platforms: ['android'],
   android: {
     package: 'com.azayn.expense',
