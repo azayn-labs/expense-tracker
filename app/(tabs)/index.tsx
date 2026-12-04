@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { ExpenseRow } from '../../src/ui/ExpenseRow';
+import { SettingsGroup } from '../../src/ui/SettingsGroup';
 import { fontSize, radius, spacing } from '../../src/ui/look/metrics';
 import { shadow } from '../../src/ui/look/tokens';
 import { useTabBarSpace } from '../../src/ui/FloatingTabBar';
@@ -41,6 +42,11 @@ export default function Expenses() {
         keyExtractor={(e) => `${e.visibility}/${e.id}`}
         contentContainerStyle={[styles.list, { paddingBottom: barSpace + 100 }]}
         ListHeaderComponent={<MonthTotal expenses={expenses} space={space} uid={uid} today={todayLocal(new Date())} />}
+        ListFooterComponent={
+          <View style={styles.footer}>
+            <SettingsGroup items={[{ key: 'deleted', icon: 'time-outline', title: 'Recently deleted', onPress: () => router.push('/deleted') }]} />
+          </View>
+        }
         ListEmptyComponent={<Text style={styles.empty}>No expenses yet. Tap + to add one.</Text>}
         renderItem={({ item }) => (
           <ExpenseRow expense={item} onPress={() => router.push({ pathname: '/expense/[id]', params: { id: item.id } })} />
@@ -86,6 +92,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.22)',
   },
   pressed: { transform: [{ scale: 0.95 }] },
+  footer: { marginTop: spacing.lg },
   undo: {
     position: 'absolute', left: spacing.lg, bottom: 28, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong, borderRadius: radius.md, padding: spacing.md, ...shadow.card,
