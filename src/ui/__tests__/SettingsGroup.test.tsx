@@ -11,13 +11,13 @@ test('a titled group of rows: icon, title, summary, chevron for sub-pages', asyn
   await render(
     <ThemeProvider>
       <SettingsGroup title="Family" items={[
-        { key: 'members', icon: 'people-outline', title: 'Family', value: 'Member, Owner', onPress: open },
+        { key: 'members', icon: 'people-outline', title: 'Family', value: 'Ana, Ben', onPress: open },
         { key: 'out', icon: 'log-out-outline', title: 'Sign out', destructive: true, chevron: false, onPress: signOut },
       ]} />
     </ThemeProvider>,
   );
   expect(screen.getAllByText('Family')).toHaveLength(2); // the group heading (shown in capitals by its style) and the row
-  expect(screen.getByText('Member, Owner')).toBeTruthy();
+  expect(screen.getByText('Ana, Ben')).toBeTruthy();
   expect(screen.getAllByTestId('icon-chevron-forward')).toHaveLength(1);
   await fireEvent.press(screen.getByRole('button', { name: /Family/ }));
   expect(open).toHaveBeenCalled();

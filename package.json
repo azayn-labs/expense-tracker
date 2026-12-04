@@ -45,7 +45,8 @@
     "android": "expo run:android",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-azayn \"jest -c jest.rules.config.js --runInBand\""
+    "test:rules": "firebase emulators:exec --only firestore --project demo-azayn \"jest -c jest.rules.config.js --runInBand\"",
+    "deploy:rules": "node scripts/deploy-rules.js"
   },
   "private": true
 }

@@ -13,7 +13,7 @@ Family expense tracker: Android, Expo + TypeScript, Firebase.
 ## Working with the user
 - They asked for brutal, honest feedback: challenge assumptions, name pitfalls, ask questions.
 - They may be shown the app on their phone at any time: installing and running Azayn on it needs no further permission. Never screenshot their home screen or other apps without asking.
-- The emulator is signed in as member@example.com, a real account: never send, share or save anything from it.
+- The emulator is signed in as the member's Gmail, a real account: never send, share or save anything from it.
 - Heavy builds made their Linux PC struggle. Check free memory first, and say before starting a long build.
 - The root folder stays `exepense`. Never use that spelling in app, package or file names. Keep the root tidy.
 

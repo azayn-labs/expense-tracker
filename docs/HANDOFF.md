@@ -45,13 +45,13 @@ npx expo prebuild -p android --clean        # only when native config, icons or 
 - Image-only changes: clear `android/app/build/generated/{res,assets}/react` first, or the old image ships.
 - Phone: wireless debugging; the port changes when the connection drops: `adb mdns services`, then `adb connect`.
   The Fold has two displays; screenshot the cover screen with `screencap -p -d 4630946872173396372`.
-- Emulator `Medium_Phone_API_37.0`, signed in as member@example.com (a real account: never send, share or save
+- Emulator `Medium_Phone_API_37.0`, signed in as the member's Gmail (a real account: never send, share or save
   anything from it). Its Gboard has shown letters for the amount field since 2026-12-04; the Fold shows the number pad.
 - SVG → PNG: headless Chrome (`/Applications/Google Chrome.app`). Sources in `assets/brand/*.svg`.
 
 ## 5. Test data (Firestore)
-Family "Family" (owner owner, member member). Shared: Electricity edited 5,30 €, Food 12,50 €.
-Personal: Member "private test" 7,00 € and "Groceries" 2,22 €; Owner "Owner private" 3,33 €.
+Family "Family" (owner the owner's account, member the member's account). Shared: Electricity edited 5,30 €, Food 12,50 €.
+Personal: the member "private test" 7,00 € and "Groceries" 2,22 €; the owner "owner's private" 3,33 €.
 
 ## 6. Known minor issues (from the final review, deferred)
 Invite squatting / no Decline button; stale-screen move can restore a deleted expense; non-founder "Create family"

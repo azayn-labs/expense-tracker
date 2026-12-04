@@ -47,3 +47,7 @@ google-services.json
 .superpowers/
 *-debug.log
 .firebase/
+
+# Personal: the founder list for firestore.rules, and the generated deploy copy
+.founders.json
+.deploy/

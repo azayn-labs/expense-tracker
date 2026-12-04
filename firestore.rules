@@ -5,7 +5,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Who may start a new family. People they invite do not need to be listed.
-    function founders() { return ['admin@azayn.com', 'owner@example.com', 'member@example.com']; }
+    function founders() { return []; } // filled in at deploy from .founders.json (scripts/deploy-rules.js)
 
     function signedIn() { return request.auth != null; }
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }

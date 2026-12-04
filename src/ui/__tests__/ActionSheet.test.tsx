@@ -8,14 +8,14 @@ import { ThemeProvider } from '../ThemeProvider';
 const renderSheet = (onPress: () => void = jest.fn(), onClose: () => void = jest.fn()) =>
   render(
     <ThemeProvider>
-      <ActionSheet visible title="Remove Member?" message="They lose access." onClose={onClose}
+      <ActionSheet visible title="Remove Ana?" message="They lose access." onClose={onClose}
         actions={[{ label: 'Remove', destructive: true, icon: 'person-remove-outline', onPress }]} />
     </ThemeProvider>,
   );
 
 test('shows the question, the action and Cancel, in the app', async () => {
   await renderSheet();
-  expect(screen.getByText('Remove Member?')).toBeTruthy();
+  expect(screen.getByText('Remove Ana?')).toBeTruthy();
   expect(screen.getByText('They lose access.')).toBeTruthy();
   expect(screen.getByRole('button', { name: /Remove/ })).toBeTruthy();
   expect(screen.getByText('Cancel')).toBeTruthy();

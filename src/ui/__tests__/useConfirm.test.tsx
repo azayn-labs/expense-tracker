@@ -11,17 +11,17 @@ function Host() {
   ask = confirm;
   return sheet;
 }
-const request: ConfirmRequest = { title: 'Remove Member?', message: 'They lose access.', action: 'Remove', icon: 'person-remove-outline', destructive: true };
+const request: ConfirmRequest = { title: 'Remove Ana?', message: 'They lose access.', action: 'Remove', icon: 'person-remove-outline', destructive: true };
 
 test('asks in an in-app sheet and answers yes when the action is chosen', async () => {
   await render(<ThemeProvider><Host /></ThemeProvider>);
-  expect(screen.queryByText('Remove Member?')).toBeNull();
+  expect(screen.queryByText('Remove Ana?')).toBeNull();
   let answer: Promise<boolean> | undefined;
   await act(async () => { answer = ask(request); });
-  expect(screen.getByText('Remove Member?')).toBeTruthy();
+  expect(screen.getByText('Remove Ana?')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
   await expect(answer).resolves.toBe(true);
-  expect(screen.queryByText('Remove Member?')).toBeNull();
+  expect(screen.queryByText('Remove Ana?')).toBeNull();
 });
 
 test('answers no on Cancel', async () => {
