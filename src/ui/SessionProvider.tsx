@@ -53,6 +53,8 @@ function useDocs(path: string, fail: (e: Error) => void): Doc[] {
   return docs;
 }
 
+export const REMOVED = 'You were removed from the family. Your private expenses are kept; ask the owner for a new invite to rejoin.';
+
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>();
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +68,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const familyId: string | undefined = userSnap?.data?.familyId;
   const memberSnap = useDoc(user && familyId ? memberDoc(familyId, user.uid) : null, actions.fail);
   const state = sessionStatus(user === undefined ? undefined : (user?.uid ?? null), userSnap, memberSnap);
+  const removed = state.status === 'noFamily' && state.removed === true;
+  // Removal also makes the family's listeners fail with permission-denied; that raw error is replaced by this.
+  useEffect(() => { if (removed) setError(REMOVED); }, [removed]);
 
   const leave = async () => {
     try {

@@ -5,7 +5,8 @@ export interface Snap {
 }
 
 export type Status =
-  | { status: 'loading' | 'signedOut' | 'connecting' | 'noFamily' }
+  | { status: 'loading' | 'signedOut' | 'connecting' }
+  | { status: 'noFamily'; removed?: true }
   | { status: 'ready'; familyId: string };
 
 /** `undefined` means "not known yet"; `uid === null` means signed out. */
@@ -18,5 +19,7 @@ export function sessionStatus(uid: string | null | undefined, user: Snap | undef
   if (!member) return { status: 'loading' };
   // Listening to a family before the server has accepted the membership would be refused for good.
   if (member.pending || (!member.data && member.fromCache)) return { status: 'connecting' };
-  return member.data?.active === true ? { status: 'ready', familyId } : { status: 'noFamily' };
+  if (member.data?.active === true) return { status: 'ready', familyId };
+  // The member record stays readable to its own user after removal (firestore.rules), so removal is known for sure.
+  return member.data?.active === false ? { status: 'noFamily', removed: true } : { status: 'noFamily' };
 }

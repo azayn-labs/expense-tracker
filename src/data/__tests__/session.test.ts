@@ -29,3 +29,10 @@ test('joining waits for the server before the family is opened', () => {
   const pending: Snap = { data: { active: true }, fromCache: true, pending: true };
   expect(sessionStatus('u', user, pending).status).toBe('connecting');
 });
+
+test('a removed member is told so, unlike someone who never joined', () => {
+  expect(sessionStatus('u', user, server({ active: false }))).toEqual({ status: 'noFamily', removed: true });
+  expect(sessionStatus('u', server(undefined), undefined)).toEqual({ status: 'noFamily' });
+  // A membership the server no longer returns at all is not proof of removal.
+  expect(sessionStatus('u', user, server(undefined))).toEqual({ status: 'noFamily' });
+});
