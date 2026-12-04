@@ -74,3 +74,29 @@ export function frequency(pocketId: string, expenses: Expense[], today: string) 
 export function correctionFor(current: number, real: number): number {
   return real - current;
 }
+
+export type GoalPlan =
+  | { state: 'saving'; months: number; perMonthCents: number }
+  | { state: 'overdue'; missingCents: number }
+  | { state: 'reached' };
+
+/** What a savings goal with a date still needs each month; the current month and the goal's month both count. */
+export function goalPlan(goalCents: number, balanceCents: number, goalDate: string | undefined, today: string): GoalPlan | null {
+  if (balanceCents >= goalCents) return { state: 'reached' };
+  if (!goalDate) return null;
+  const missing = goalCents - balanceCents;
+  if (goalDate < today) return { state: 'overdue', missingCents: missing };
+  const months = (Number(goalDate.slice(0, 4)) - Number(today.slice(0, 4))) * 12 + Number(goalDate.slice(5, 7)) - Number(today.slice(5, 7)) + 1;
+  return { state: 'saving', months, perMonthCents: Math.ceil(missing / months) };
+}
+
+export type Activity = { type: 'expense'; item: Expense } | { type: 'entry'; item: Entry };
+
+/** Everything that moved money in or out of the pocket, newest first. */
+export function activity(pocketId: string, entries: Entry[], expenses: Expense[]): Activity[] {
+  const all: Activity[] = [
+    ...spentFrom(pocketId, expenses).map((item) => ({ type: 'expense' as const, item })),
+    ...entries.filter((e) => e.pocketId === pocketId).map((item) => ({ type: 'entry' as const, item })),
+  ];
+  return all.sort((a, b) => b.item.date.localeCompare(a.item.date) || b.item.createdAt - a.item.createdAt);
+}

@@ -12,7 +12,7 @@ import { commit, newId, watchCollection, watchDoc, type Doc } from '../data/stor
 import {
   acceptInviteWrites, addCategoryWrites, archiveCategoryWrites, archivePersonalCategoryWrites, createFamilyWrites,
   correctionWrites, deleteEntryWrites, editPocketWrites, enablePersonalSpaceWrites, incomeWrites, inviteWrites,
-  moveWithCategoryWrites, newPocketWrites, personalCategoryWrites, removeMemberWrites, transferIds, transferWrites,
+  moveWithCategoryWrites, newPocketWrites, type PocketChanges, personalCategoryWrites, removeMemberWrites, transferIds, transferWrites,
   type ExpenseInput, type User, type Write,
 } from '../domain/documents';
 import { visibilityOf, type Category, type Expense, type Family, type Member, type Space, type Visibility } from '../domain/types';
@@ -57,7 +57,7 @@ interface Session {
   /** The other space's open pockets, as transfer targets (empty when that space cannot be used). */
   otherSpacePockets: Pocket[];
   createPocket: (p: Pick<Pocket, 'name' | 'kind' | 'monthlyLimitCents' | 'goalCents' | 'goalDate'>) => void;
-  editPocket: (id: string, changes: Partial<Pick<Pocket, 'name' | 'monthlyLimitCents' | 'goalCents' | 'goalDate' | 'archived'>>) => void;
+  editPocket: (id: string, changes: PocketChanges) => void;
   addIncome: (pocketId: string, amountCents: number, date: string, note: string) => void;
   /** `from` is always in the current space; `to` may be in either. */
   transfer: (fromPocketId: string, to: { space: Space; pocketId: string }, amountCents: number, date: string, note: string) => void;

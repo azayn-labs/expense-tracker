@@ -7,7 +7,8 @@ import type { Entry, Pocket } from './pockets';
 import type { Category, Expense, ExpenseData, Visibility } from './types';
 
 /** `merge` sets only the given fields and keeps the rest of the document (a set with merge). */
-export type Write = { op: 'set' | 'merge' | 'update' | 'delete'; path: string; data?: object };
+/** `remove` (update only): fields deleted from the document. */
+export type Write = { op: 'set' | 'merge' | 'update' | 'delete'; path: string; data?: object; remove?: string[] };
 
 export interface User {
   uid: string;
@@ -158,10 +159,18 @@ export function newPocketWrites(
 }
 
 export function editPocketWrites(
-  s: SpacePath, id: string, changes: Partial<Pick<Pocket, 'name' | 'monthlyLimitCents' | 'goalCents' | 'goalDate' | 'archived'>>,
+  s: SpacePath, id: string, changes: PocketChanges,
 ): Write[] {
-  return [{ op: 'update', path: pocketDoc(s, id), data: changes }];
+  // null clears a limit, goal or date: the field is removed (the rules accept no null values).
+  const data = Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== null && v !== undefined));
+  const remove = Object.keys(changes).filter((k) => changes[k as keyof PocketChanges] === null);
+  return [{ op: 'update', path: pocketDoc(s, id), data, ...(remove.length ? { remove } : {}) }];
 }
+
+export type PocketChanges = {
+  name?: string; archived?: boolean;
+  monthlyLimitCents?: number | null; goalCents?: number | null; goalDate?: string | null;
+};
 
 const entryData = (kind: Entry['kind'], pocketId: string, amountCents: number, date: string, note: string, uid: string, now: number) =>
   ({ kind, pocketId, amountCents, date, note, createdBy: uid, createdAt: now });

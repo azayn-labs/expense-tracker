@@ -1,5 +1,5 @@
 import {
-  correctionWrites, deleteEntryWrites, deleteTransferWrites, incomeWrites, moveWithCategoryWrites, newExpense, newPocketWrites, transferWrites,
+  correctionWrites, deleteEntryWrites, deleteTransferWrites, editPocketWrites, incomeWrites, moveWithCategoryWrites, newExpense, newPocketWrites, transferWrites,
 } from '../documents';
 import type { Entry } from '../pockets';
 import type { Expense } from '../types';
@@ -78,4 +78,11 @@ test('deleting an entry: plain alone, a transfer with its partner in the right s
   expect(deleteEntryWrites(e({ id: 't2_out', kind: 'transferOut', transferId: 't2', toName: 'Ann' }), personal, family)).toEqual([
     { op: 'delete', path: 'users/u/entries/t2_out' }, { op: 'delete', path: 'families/f1/entries/t2_in' },
   ]);
+});
+
+test('editing a pocket: a cleared limit, goal or date is removed from the document', () => {
+  expect(editPocketWrites(family, 'p1', { name: 'Food', monthlyLimitCents: null, goalDate: null })).toEqual([
+    { op: 'update', path: 'families/f1/pockets/p1', data: { name: 'Food' }, remove: ['monthlyLimitCents', 'goalDate'] },
+  ]);
+  expect(editPocketWrites(family, 'p1', { archived: true })).toEqual([{ op: 'update', path: 'families/f1/pockets/p1', data: { archived: true } }]);
 });

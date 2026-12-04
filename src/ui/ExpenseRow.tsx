@@ -12,8 +12,9 @@ import { makeStyles, useTheme } from './ThemeProvider';
 export function ExpenseRow({ expense, onPress, action }: { expense: Expense; onPress: () => void; action?: { label: string; icon: IconName } }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const { categories, members } = useSession();
+  const { categories, members, pockets } = useSession();
   const category = categories.find((c) => c.id === expense.categoryId)?.name ?? expense.categoryId;
+  const pocket = expense.pocketId ? pockets.find((p) => p.id === expense.pocketId)?.name : undefined;
   const isPrivate = expense.visibility === 'private';
   const who = isPrivate ? 'Only me' : (members.find((m) => m.uid === expense.paidBy)?.name ?? 'Former member');
   return (
@@ -26,7 +27,7 @@ export function ExpenseRow({ expense, onPress, action }: { expense: Expense; onP
         <Text style={styles.title} numberOfLines={1}>{expense.note || category}</Text>
         <View style={styles.details}>
           {isPrivate && <Ionicons name="lock-closed-outline" size={13} color={colors.textTertiary} />}
-          <Text style={styles.detail} numberOfLines={1}>{[expense.date, category, who].join(' · ')}</Text>
+          <Text style={styles.detail} numberOfLines={1}>{[expense.date, category, pocket, who].filter(Boolean).join(' · ')}</Text>
         </View>
         {expense.pending && (
           <View style={styles.details}>

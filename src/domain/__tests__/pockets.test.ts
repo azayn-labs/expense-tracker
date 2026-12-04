@@ -1,4 +1,4 @@
-import { balance, correctionFor, frequency, monthSpent, type Entry } from '../pockets';
+import { activity, balance, correctionFor, frequency, goalPlan, monthSpent, type Entry } from '../pockets';
 import type { Expense } from '../types';
 
 const entry = (o: Partial<Entry>): Entry => ({
@@ -45,4 +45,26 @@ test('frequency: how often money is spent from the pocket this month and over 90
 test('a correction records the difference to the real balance', () => {
   expect(correctionFor(400, 1000)).toBe(600);
   expect(correctionFor(400, 100)).toBe(-300);
+});
+
+test('goal plan: what is still needed a month, counting this month; overdue after the date; done when reached', () => {
+  // Feb, Mar, Apr: 3 months for 3.000 € still missing.
+  expect(goalPlan(300000, 0, '2027-04-30', '2027-02-10')).toEqual({ state: 'saving', months: 3, perMonthCents: 100000 });
+  // Rounds up so the goal is not missed by a cent.
+  expect(goalPlan(1000, 0, '2027-04-01', '2027-02-10')).toEqual({ state: 'saving', months: 3, perMonthCents: 334 });
+  // The goal month itself still counts.
+  expect(goalPlan(50000, 0, '2027-02-28', '2027-02-10')).toEqual({ state: 'saving', months: 1, perMonthCents: 50000 });
+  expect(goalPlan(50000, 0, '2027-02-09', '2027-02-10')).toEqual({ state: 'overdue', missingCents: 50000 });
+  expect(goalPlan(50000, 60000, '2027-01-01', '2027-02-10')).toEqual({ state: 'reached' });
+  expect(goalPlan(50000, 0, undefined, '2027-02-10')).toBeNull();
+});
+
+test("activity: the pocket's expenses and entries together, newest first, deleted expenses left out", () => {
+  const a = entry({ id: 'a', date: '2027-02-01', createdAt: 1 });
+  const b = expense({ id: 'b', date: '2027-02-05', createdAt: 2 });
+  const c = entry({ id: 'c', date: '2027-02-05', createdAt: 3 });
+  const gone = expense({ id: 'gone', deletedAt: 9 });
+  const other = expense({ id: 'other', pocketId: 'p2' });
+  expect(activity('p1', [a, c, entry({ id: 'x', pocketId: 'p2' })], [b, gone, other]).map((i) => i.item.id)).toEqual(['c', 'b', 'a']);
+  expect(activity('p1', [a], [b])[0]).toMatchObject({ type: 'expense' });
 });
