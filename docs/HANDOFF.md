@@ -31,8 +31,10 @@ The account also holds unrelated projects `health` and `wardrobe`: do not touch 
 - Key: `~/.azayn/azayn-release.jks` (alias `azayn`); passwords only in `~/.gradle/gradle.properties` (mode 600).
   The user was asked to back both up together. If lost, no update installs over the app again.
 - `plugins/withReleaseSigning.js` signs releases with it and stops a release build if it is missing.
-- Both phones run the release-signed **versionCode 3**. Raise `versionCode` for every update. See `docs/release.md`.
-  Every phone must be on 3 or later: older builds cannot join or found a family once a personal space exists.
+- Releases come from version tags: GitHub Actions builds, verifies and publishes the APK (`docs/release.md`).
+  **v1.0.0** is published (versionCode 10000) and installed on both phones. The signing key and Firebase config
+  are repository secrets; rulesets protect `main` and `v*` tags (admins bypass).
+  Every phone must be on version 3 / v1.0.0 or later: older builds cannot join or found a family once a personal space exists.
 
 ## 4. Mac setup that works
 ```bash
