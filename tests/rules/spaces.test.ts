@@ -84,3 +84,13 @@ test('founding or joining a family later keeps the personal space', async () => 
   await assertSucceeds(apply(as(IVY), acceptInviteWrites('f1', IVY)));
   expect(await userRecord(IVY.uid)).toEqual({ familyId: 'f1', personalSpace: true });
 });
+
+test('a stranger cannot get in through an empty user record (two-step attack)', async () => {
+  await assertFails(apply(as(SAM), [{ op: 'set', path: `users/${SAM.uid}`, data: {} }]));
+  await assertFails(apply(as(SAM), set(`${privateExpenses(SAM.uid)}/e1`, expense(SAM.uid))));
+  await assertFails(apply(as(SAM), enable(SAM.uid)));
+});
+
+test('an empty record can never be written, even by a member', async () => {
+  await assertFails(apply(as(ANA), [{ op: 'set', path: `users/${ANA.uid}`, data: {} }]));
+});

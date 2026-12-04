@@ -57,8 +57,15 @@ service cloud.firestore {
     // A user record holds familyId (the family they are in or were removed from) and personalSpace (always true once
     // set). Founding or joining a family keeps today's conditions; starting a personal space needs a founder address
     // or an invite for the verified email, or an existing record (someone who is or was in a family).
-    function mayStartPersonal() {
-      return (verified() && (myEmail() in founders() || exists(invitePath(myEmail())))) || resource != null;
+    // "Is or was in a family" is a record holding a familyId, which only movesToFamily can write; an empty or
+    // made-up record never counts (review 2026-12-04: an empty record used to unlock everything).
+    function mayStartPersonal(before) {
+      return (verified() && (myEmail() in founders() || exists(invitePath(myEmail())))) || 'familyId' in before;
+    }
+    // The person has a family or a personal space on record: needed to write private expenses.
+    function hasSpace(uid) {
+      let u = get(userPath(uid)).data;
+      return 'familyId' in u || u.get('personalSpace', false) == true;
     }
     function movesToFamily(fid, before) {
       return fid is string && isActiveAfter(fid)
@@ -69,12 +76,12 @@ service cloud.firestore {
     function validUserRecord() {
       let d = request.resource.data;
       let before = resource == null ? {} : resource.data;
-      return d.keys().hasOnly(['familyId', 'personalSpace'])
+      return d.keys().hasOnly(['familyId', 'personalSpace']) && d.keys().hasAny(['familyId', 'personalSpace'])
         && (!('personalSpace' in d) || d.personalSpace == true)
         && (!('personalSpace' in before) || 'personalSpace' in d)
         && (!('familyId' in before) || 'familyId' in d)
         && (!('familyId' in d) || ('familyId' in before && before.familyId == d.familyId) || movesToFamily(d.familyId, before))
-        && (!('personalSpace' in d) || 'personalSpace' in before || mayStartPersonal());
+        && (!('personalSpace' in d) || 'personalSpace' in before || mayStartPersonal(before));
     }
 
     match /users/{uid} {
@@ -94,9 +101,9 @@ service cloud.firestore {
 
       match /privateExpenses/{id} {
         allow read, delete: if isSelf(uid);
-        // Only someone who has been in a family has a user record; this keeps strangers off the free quota.
-        allow create: if isSelf(uid) && exists(userPath(uid)) && validPrivate(uid);
-        allow update: if isSelf(uid) && exists(userPath(uid)) && validPrivate(uid) && keepsOrigin();
+        // Only someone with a family or a personal space on record; this keeps strangers off the free quota.
+        allow create: if isSelf(uid) && exists(userPath(uid)) && hasSpace(uid) && validPrivate(uid);
+        allow update: if isSelf(uid) && exists(userPath(uid)) && hasSpace(uid) && validPrivate(uid) && keepsOrigin();
       }
     }
 
