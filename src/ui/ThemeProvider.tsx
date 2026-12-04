@@ -1,4 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react';
+import { tracking } from './look/metrics';
 import { Appearance, useColorScheme } from 'react-native';
 import { resolveColorTheme, type ColorThemeId } from './look/colorThemes';
 import type { Aurora, Gradient } from './look/themeGenerator';
@@ -62,4 +63,15 @@ export function makeStyles<T>(factory: (c: Palette) => T): () => T {
     if (!styles) { styles = factory(colors); cache.set(colors, styles); }
     return styles;
   };
+}
+
+/** Azayn Health's style hook, for code copied from it: `createStyles` must be a stable module-level function. */
+export function useStyles<T>(createStyles: (c: Palette) => T): T {
+  const { colors } = useTheme();
+  return useMemo(() => createStyles(colors), [createStyles, colors]);
+}
+
+/** Azayn Health's letter-spacing hook. Azayn is English only, so the Latin values always apply. */
+export function useTracking(): typeof tracking {
+  return tracking;
 }

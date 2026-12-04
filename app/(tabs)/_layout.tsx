@@ -1,28 +1,32 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import type { IconName } from '../../src/ui/categoryIcons';
-import { fonts } from '../../src/ui/look/metrics';
+import { BottomTabBar, type BottomTabItem } from '../../src/ui/BottomTabBar';
 import { useTheme } from '../../src/ui/ThemeProvider';
 
-const icon = (name: IconName) =>
-  function TabIcon({ color, size }: { color: unknown; size: number }) {
-    return <Ionicons name={name} color={color as string} size={size} />;
-  };
+type TabKey = 'index' | 'report' | 'settings';
+
+// Filled icon names: Azayn Health's bar shows the outline variant for inactive tabs and the filled one in the ball.
+const ITEMS: readonly BottomTabItem<TabKey>[] = [
+  { key: 'index', label: 'Expenses', icon: 'wallet' },
+  { key: 'report', label: 'Report', icon: 'bar-chart' },
+  { key: 'settings', label: 'Settings', icon: 'settings' },
+];
 
 export default function TabsLayout() {
   const { colors } = useTheme();
   return (
-    <Tabs screenOptions={{
-      headerShown: false,
-      sceneStyle: { backgroundColor: colors.background },
-      tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-      tabBarActiveTintColor: colors.primary,
-      tabBarInactiveTintColor: colors.textTertiary,
-      tabBarLabelStyle: { fontFamily: fonts.medium },
-    }}>
-      <Tabs.Screen name="index" options={{ title: 'Expenses', tabBarIcon: icon('wallet-outline') }} />
-      <Tabs.Screen name="report" options={{ title: 'Report', tabBarIcon: icon('bar-chart-outline') }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('settings-outline') }} />
+    <Tabs
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
+      tabBar={({ state, navigation }) => (
+        <BottomTabBar
+          items={ITEMS}
+          active={state.routes[state.index].name as TabKey}
+          onSelect={(key) => navigation.navigate(key)}
+        />
+      )}
+    >
+      <Tabs.Screen name="index" options={{ title: 'Expenses' }} />
+      <Tabs.Screen name="report" options={{ title: 'Report' }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
   );
 }
