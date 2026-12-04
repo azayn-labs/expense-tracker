@@ -19,6 +19,8 @@
 - No transactions. UI code never awaits a Firestore write promise (it resolves only on server acknowledgement).
 - No budgets, splits or settlements in this stage.
 - `google-services.json`, keystores and passwords are never committed.
+- The root folder stays `exepense`. Never use that spelling in app, package or file names, and don't hard-code the root path.
+- Keep the root tidy: only the folders in File Structure plus standard config files; no scratch files or stray exports.
 - Ask the user before: creating the Firebase project, choosing the region, any `sudo` install.
 - The user types all Google credentials. Device actions are limited to installing, launching, logging and screenshotting Azayn.
 

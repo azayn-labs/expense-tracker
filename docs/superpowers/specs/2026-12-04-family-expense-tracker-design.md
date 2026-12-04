@@ -95,7 +95,7 @@ Intended layout:
 - `firestore.rules` and `tests/rules/`
 
 ## What you need to provide
-- Rename the folder from `exepense` to `expense`.
+- No folder rename: the root stays `exepense`. App, package and file names inside it use `azayn` or correctly spelled `expense`.
 - A check that the logo generator's terms allow your use.
 - Your Google sign-in for Firebase setup.
 - The Fold 7 with wireless debugging, and for sync testing a second phone or emulator with a different Google account.
