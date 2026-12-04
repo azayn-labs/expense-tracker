@@ -1,4 +1,4 @@
-# Handoff (updated 2026-12-04, end of phase 3 — pockets, on the MacBook)
+# Handoff (updated 2026-12-04, end of phase 4 — recurring payments, on the MacBook)
 
 ## 1. Product
 - Family expense tracker "Azayn Expense Tracker" (also the launcher label; "Azayn" alone was not identifiable,
@@ -10,7 +10,16 @@
   and personal space, toggle icon on every title, month total, moves between spaces) and phase 3 (pockets: spending
   and savings pockets, income, transfers within and across spaces, balance corrections; Pockets tab) are done,
   merged and released as v1.1.0. Phase 3 was device-checked on the Fold and the emulator (plan Task 5).
-  **Next: phase 4 — recurring payments** (needs its plan). Then phase 5 (Blaze + push alerts), phase 6 (pocket reports).
+  Phase 4 (recurring payments: fixed/variable rules, Due list, Repeat in the expense form; plan
+  `docs/superpowers/plans/2026-12-04-recurring.md`) is done on branch `recurring`, rules deployed, device-checked on
+  the Fold and the emulator; merge and the v1.2.0 tag wait for the user's go-ahead.
+  **Next: phase 5 — Blaze + server functions + push alerts** (needs its plan; the user attaches the card). Then
+  phase 6 (pocket reports).
+- Recurring, how it works: a rule's cursor `bookedThrough` and booked ids `{rule}_{date}`; firestore.rules accept a
+  booking only when the cursor moves from before that date to exactly it in the same batch, with the rule's category,
+  note, pocket, payer and amount (fixed), and not in the future. Phones book only rules that have synced.
+- The code is licensed PolyForm Noncommercial 1.0.0 (`LICENSE.md`, user 2026-12-04); the README is written for users
+  and self-builders.
 - Pockets privacy: a cross-space transfer shows the family only the person's name and the amount; the note and the
   personal pocket stay personal (enforced in `firestore.rules`). A removed member's family pockets pass to the owner.
 - Also since stage 1: Azayn Health's floating tab bar (content flows under it), in-app confirmation sheet, undo that
@@ -60,6 +69,10 @@ Family "Family" (owner the owner's account, member the member's account). Shared
 Personal: the member "private test" 7,00 € and "Groceries" 2,22 €; the owner "owner's private" 3,33 €.
 Pockets (device check 2026-12-04): family "Groceries" (owner's, limit 600 €) with the member's 25 € expense; the
 owner's personal "Salary" (spending, limit 1.000 €) with 1.000 € income and a +950 € correction.
+Recurring (device check 2026-12-04, made on the emulator by the member): family rules Streaming test 9,99 € and
+Electricity test 40 € (fixed), Gym repeat 7 € (fixed, from Repeat), Power variable and Gas skip (variable); the
+member's personal Salary test pocket with a fixed 15 € monthly transfer into family Groceries and a personal
+variable Keyboard test. The fixed ones book again every month on the 4th until deleted.
 
 ## 6. Known minor issues (from the final review, deferred)
 Invite squatting / no Decline button; stale-screen move can restore a deleted expense; non-founder "Create family"
@@ -74,6 +87,9 @@ expense whose pocket is not loaded shows no selected chip; a removed member cann
 cross-space transfer (silent); rules do not tie limit/goal fields to the kind; personal pockets need no
 `personalSpace`; transfer halves are not checked to match in amount; pocket edit opened before pockets load becomes
 "New pocket". A listener refused before a rules deploy stays dead until the app restarts.
+Recurring (phase 4 review, deferred): the phone that loses a booking race shows a permission error and counts it in
+"Booked N"; a double tap on Confirm sends a refused second batch; an app left open past midnight books nothing until
+it re-renders; a stopped rule backfills if its creator rejoins.
 
 ## 7. Working with the user
 See `CLAUDE.md`. They give feedback from the phone as work goes; ask before uninstalling anything on it, and never
