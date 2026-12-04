@@ -100,3 +100,9 @@ export function activity(pocketId: string, entries: Entry[], expenses: Expense[]
   ];
   return all.sort((a, b) => b.item.date.localeCompare(a.item.date) || b.item.createdAt - a.item.createdAt);
 }
+
+/** Its creator manages a pocket; once the creator has left the family, the family owner does (as the rules allow). */
+export function canManage(pocket: Pocket, uid: string, ownerUid: string | undefined, members: { uid: string; active: boolean }[]): boolean {
+  if (pocket.createdBy === uid) return true;
+  return uid === ownerUid && members.some((m) => m.uid === pocket.createdBy && !m.active);
+}

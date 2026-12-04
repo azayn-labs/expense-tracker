@@ -97,6 +97,13 @@ service cloud.firestore {
     function createsPocket() {
       return validPocket(request.resource.data) && request.resource.data.createdBy == request.auth.uid && request.resource.data.archived == false;
     }
+    // A pocket whose creator was removed from the family passes to the family owner to manage.
+    function ownerManagesPocket(fid) {
+      let creator = resource.data.createdBy;
+      return validPocket(request.resource.data) && isOwner(fid)
+        && exists(memberPath(fid, creator)) && get(memberPath(fid, creator)).data.active == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'monthlyLimitCents', 'goalCents', 'goalDate', 'archived']);
+    }
     function editsPocket() {
       return validPocket(request.resource.data) && resource.data.createdBy == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'monthlyLimitCents', 'goalCents', 'goalDate', 'archived']);
@@ -136,7 +143,9 @@ service cloud.firestore {
           || (d.kind == 'transferOut' && d.transferId is string && id == d.transferId + '_out')
           || (d.kind == 'transferIn' && d.transferId is string && id == d.transferId + '_in'))
         // The family half of a cross-space transfer names only a person, never a personal pocket.
-        && (!fam || (d.kind == 'transferIn' && !('toName' in d)) || (d.kind != 'transferIn' && !('fromName' in d)));
+        && (!fam || (d.kind == 'transferIn' && !('toName' in d)) || (d.kind != 'transferIn' && !('fromName' in d)))
+        // ...and carries no note: the note was written in the personal space.
+        && (!fam || (!('fromName' in d) && !('toName' in d)) || d.note == '');
     }
     function hasPartnerAfter(fid, id) {
       let d = request.resource.data;
@@ -233,7 +242,7 @@ service cloud.firestore {
       match /pockets/{pid} {
         allow read: if isActive(fid);
         allow create: if isActive(fid) && createsPocket();
-        allow update: if isActive(fid) && editsPocket();
+        allow update: if isActive(fid) && (editsPocket() || ownerManagesPocket(fid));
       }
       match /entries/{id} {
         allow read: if isActive(fid);

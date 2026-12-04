@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { monthKey, todayLocal } from '../../src/domain/dates';
 import { formatCents } from '../../src/domain/money';
-import { activity, balance, frequency, goalPlan, monthSpent, type Entry, type GoalPlan } from '../../src/domain/pockets';
+import { activity, balance, canManage, frequency, goalPlan, monthSpent, type Entry, type GoalPlan } from '../../src/domain/pockets';
 import type { IconName } from '../../src/ui/categoryIcons';
 import { panelStyle } from '../../src/ui/controls';
 import { ExpenseRow } from '../../src/ui/ExpenseRow';
@@ -40,7 +40,7 @@ export default function PocketScreen() {
   const styles = useStyles();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { uid, pockets, entries, expenses, deleteEntry } = useSession();
+  const { uid, family, members, pockets, entries, expenses, deleteEntry } = useSession();
   const { confirm, sheet } = useConfirm();
   const pocket = pockets.find((p) => p.id === id);
   if (!pocket) {
@@ -94,7 +94,7 @@ export default function PocketScreen() {
   );
 
   return (
-    <Screen title={pocket.name} back right={pocket.createdBy === uid ? (
+    <Screen title={pocket.name} back right={canManage(pocket, uid, family?.ownerUid, members) ? (
       <Pressable accessibilityRole="button" accessibilityLabel="Edit pocket" hitSlop={12} style={styles.edit}
         onPress={() => router.push({ pathname: '/pocket/edit', params: { id: pocket.id } })}>
         <Ionicons name="settings-outline" size={20} color={colors.textPrimary} />

@@ -199,7 +199,8 @@ export function transferWrites(
   const inn: Record<string, unknown> = { ...entryData('transferIn', to.pocketId, amountCents, date, note, uid, now), transferId: ids.transferId };
   if (cross) {
     out.toName = from.s.space === 'family' ? personName : to.name;
-    inn.fromName = to.s.space === 'family' ? personName : from.name;
+    inn.fromName = to.s.space === 'family' ? personName : from.name;    // The note is personal: the family half never carries it.
+    (from.s.space === 'family' ? out : inn).note = '';
   }
   return [
     { op: 'set', path: entryDoc(from.s, ids.out), data: out },

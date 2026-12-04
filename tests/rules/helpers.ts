@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, writeBatch, type Firestore } from 'firebase/firestore';
+import { deleteField, doc, writeBatch, type Firestore } from 'firebase/firestore';
 import { acceptInviteWrites, createFamilyWrites, inviteWrites, type Write } from '../../src/domain/documents';
 
 export const OWNER = { uid: 'owner', name: 'Olu', email: 'olu@x.test' };
@@ -41,7 +41,7 @@ export function apply(db: Firestore, writes: Write[]): Promise<void> {
     const ref = doc(db, w.path);
     if (w.op === 'set') batch.set(ref, w.data!);
     else if (w.op === 'merge') batch.set(ref, w.data!, { merge: true });
-    else if (w.op === 'update') batch.update(ref, w.data!);
+    else if (w.op === 'update') batch.update(ref, { ...w.data, ...Object.fromEntries((w.remove ?? []).map((f) => [f, deleteField()])) });
     else batch.delete(ref);
   }
   return batch.commit();

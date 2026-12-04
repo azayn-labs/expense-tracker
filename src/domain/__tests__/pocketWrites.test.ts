@@ -86,3 +86,12 @@ test('editing a pocket: a cleared limit, goal or date is removed from the docume
   ]);
   expect(editPocketWrites(family, 'p1', { archived: true })).toEqual([{ op: 'update', path: 'families/f1/pockets/p1', data: { archived: true } }]);
 });
+
+test('a cross-space transfer keeps its note on the personal half only', () => {
+  const ids = { out: 't_out', in: 't_in', transferId: 't' };
+  const [out, inn] = transferWrites({ s: personal, pocketId: 'salary', name: 'Salary' }, { s: family, pocketId: 'food', name: 'Food' }, ids, 100, '2027-02-01', 'bonus', 'u', 'Ann', 1);
+  expect(out.data).toMatchObject({ note: 'bonus' });
+  expect(inn.data).toMatchObject({ note: '' });
+  const [back] = transferWrites({ s: family, pocketId: 'food', name: 'Food' }, { s: personal, pocketId: 'salary', name: 'Salary' }, ids, 100, '2027-02-01', 'refund', 'u', 'Ann', 1);
+  expect(back.data).toMatchObject({ note: '' });
+});

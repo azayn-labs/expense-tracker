@@ -5,6 +5,7 @@ import {
   transferIds, transferWrites, type Write,
 } from '../../src/domain/documents';
 import type { Entry } from '../../src/domain/pockets';
+import { correctionWrites } from '../../src/domain/documents';
 import { ANA, EVE, OWNER, apply, as, seedFamily, useEnv } from './helpers';
 
 useEnv();
@@ -93,4 +94,27 @@ test('an expense can only be paid from a pocket in its own space', async () => {
   await assertFails(apply(as(ANA), [{ op: 'set', path: 'users/ana/privateExpenses/x4', data: expenseIn('groceries', 'private') }]));
   await assertSucceeds(apply(as(ANA), [{ op: 'set', path: 'families/f1/expenses/x5', data: expenseIn(null, 'shared') }]));
   await assertSucceeds(apply(as(ANA), [{ op: 'set', path: 'families/f1/expenses/x6', data: { ...expenseIn(null, 'shared'), pocketId: null } }]));
+});
+
+test('a cross-space transfer never carries a note into the family', async () => {
+  const writes = transferWrites({ s: mine(ANA.uid), pocketId: 'salary', name: 'Salary' }, { s: fam(ANA.uid), pocketId: 'groceries', name: 'Groceries' }, transferIds('n1'), 100, '2027-02-01', 'bonus kept in Savings', ANA.uid, 'Ana', 1);
+  await assertSucceeds(apply(as(ANA), writes));
+  const family = await getDoc(doc(as(OWNER), `families/f1/entries/${transferIds('n1').in}`));
+  expect(family.data()?.note).toBe('');
+  // A hand-made family half with a note is refused.
+  const leaky = writes.map((w) => (w.path.startsWith('families/') ? { ...w, path: w.path.replace('n1', 'n2'), data: { ...w.data, transferId: 'n2', note: 'secret' } } : { ...w, path: w.path.replace('n1', 'n2'), data: { ...w.data, transferId: 'n2' } }));
+  await assertFails(apply(as(ANA), leaky));
+});
+
+test('clearing a limit removes the field, and a negative correction is allowed', async () => {
+  await assertSucceeds(apply(as(OWNER), editPocketWrites(fam(OWNER.uid), 'groceries', { monthlyLimitCents: null })));
+  expect((await getDoc(doc(as(OWNER), 'families/f1/pockets/groceries'))).data()).not.toHaveProperty('monthlyLimitCents');
+  await assertSucceeds(apply(as(ANA), correctionWrites(fam(ANA.uid), 'c1', 'groceries', 500, 200, ANA.uid, 1)));
+});
+
+test("a removed member's pockets pass to the owner to manage", async () => {
+  await apply(as(ANA), newPocketWrites(fam(ANA.uid), 'trip', { name: 'Trip', kind: 'savings' }, ANA.uid, 1));
+  await assertFails(apply(as(OWNER), editPocketWrites(fam(OWNER.uid), 'trip', { archived: true })));   // Ana is still here
+  await apply(as(OWNER), removeMemberWrites('f1', ANA.uid));
+  await assertSucceeds(apply(as(OWNER), editPocketWrites(fam(OWNER.uid), 'trip', { archived: true })));
 });

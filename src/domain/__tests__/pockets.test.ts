@@ -1,4 +1,4 @@
-import { activity, balance, correctionFor, frequency, goalPlan, monthSpent, type Entry } from '../pockets';
+import { activity, balance, canManage, correctionFor, frequency, goalPlan, monthSpent, type Entry } from '../pockets';
 import type { Expense } from '../types';
 
 const entry = (o: Partial<Entry>): Entry => ({
@@ -67,4 +67,13 @@ test("activity: the pocket's expenses and entries together, newest first, delete
   const other = expense({ id: 'other', pocketId: 'p2' });
   expect(activity('p1', [a, c, entry({ id: 'x', pocketId: 'p2' })], [b, gone, other]).map((i) => i.item.id)).toEqual(['c', 'b', 'a']);
   expect(activity('p1', [a], [b])[0]).toMatchObject({ type: 'expense' });
+});
+
+test('who manages a pocket: its creator; the family owner once the creator has left', () => {
+  const p = { id: 'p', name: 'Trip', kind: 'savings' as const, archived: false, createdBy: 'ana', createdAt: 1 };
+  const members = (active: boolean) => [{ uid: 'own', name: 'O', email: '', active: true }, { uid: 'ana', name: 'A', email: '', active }];
+  expect(canManage(p, 'ana', 'own', members(true))).toBe(true);
+  expect(canManage(p, 'own', 'own', members(true))).toBe(false);
+  expect(canManage(p, 'own', 'own', members(false))).toBe(true);
+  expect(canManage(p, 'bob', 'own', members(false))).toBe(false);
 });

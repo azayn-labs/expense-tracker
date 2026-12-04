@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { isValidDate, todayLocal } from '../../src/domain/dates';
 import { parseAmount } from '../../src/domain/money';
-import type { PocketKind } from '../../src/domain/pockets';
+import { canManage, type PocketKind } from '../../src/domain/pockets';
 import { Button, Chip, inputStyle, Section } from '../../src/ui/controls';
 import { fontSize, radius, spacing } from '../../src/ui/look/metrics';
 import { Screen } from '../../src/ui/Screen';
@@ -19,10 +19,10 @@ export default function EditPocket() {
   const styles = useStyles();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { uid, pockets, createPocket, editPocket } = useSession();
+  const { uid, family, members, pockets, createPocket, editPocket } = useSession();
   const { space } = useSpace();
   const [initial] = useState(() => pockets.find((p) => p.id === id));
-  const readOnly = initial !== undefined && initial.createdBy !== uid;
+  const readOnly = initial !== undefined && !canManage(initial, uid, family?.ownerUid, members);
   const [name, setName] = useState(initial?.name ?? '');
   const [kind, setKind] = useState<PocketKind>(initial?.kind ?? 'spending');
   const [amount, setAmount] = useState(editable(initial?.kind === 'savings' ? initial.goalCents : initial?.monthlyLimitCents));
@@ -52,7 +52,7 @@ export default function EditPocket() {
     <Screen title={initial ? 'Edit pocket' : 'New pocket'} back>
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {readOnly && <Text style={styles.notice}>Only the person who made this pocket can change it.</Text>}
+          {readOnly && <Text style={styles.notice}>Only the person who made this pocket (or the family owner, once they have left) can change it.</Text>}
           {!initial && <Text style={styles.destination}>In {space === 'family' ? 'Family' : 'Personal'}</Text>}
           <TextInput accessibilityLabel="Pocket name" autoFocus={!initial} value={name} onChangeText={setName} maxLength={40}
             placeholder="Name, such as Groceries" style={styles.input} {...field} />
