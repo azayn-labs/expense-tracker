@@ -4,9 +4,9 @@ import type { Expense } from '../../domain/types';
 import { resolveColorTheme } from '../look/colorThemes';
 import { ThemeProvider } from '../ThemeProvider';
 
-jest.mock('../themeStore', () => ({ loadLook: () => ({ theme: mockPref.value, colorTheme: 'azayn' }), saveLook: jest.fn() }));
-const mockPref = { value: 'light' as 'light' | 'dark' };
-beforeEach(() => { mockPref.value = 'light'; });
+jest.mock('../themeStore', () => ({ loadLook: () => ({ theme: mockPref.value, colorTheme: mockPref.colorTheme }), saveLook: jest.fn() }));
+const mockPref = { value: 'light' as 'light' | 'dark', colorTheme: 'azayn' };
+beforeEach(() => { mockPref.value = 'light'; mockPref.colorTheme = 'azayn'; });
 const renderThemed = (ui: React.ReactElement) => render(ui, { wrapper: ThemeProvider });
 
 const base = {
@@ -82,10 +82,15 @@ test('category chips show their icon', async () => {
   expect(screen.getByTestId('icon-airplane-outline')).toBeTruthy();
 });
 
-test('in dark, inputs use dark colours and a dark keyboard', async () => {
+test('in Orange dark, the form wears the theme', async () => {
   mockPref.value = 'dark';
+  mockPref.colorTheme = 'orange';
+  const orange = resolveColorTheme('orange').dark;
   await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
-  expect(amount()).toHaveStyle({ color: resolveColorTheme('azayn').dark.colors.textPrimary });
-  expect(amount().props.keyboardAppearance).toBe('dark');
-  expect(screen.getByLabelText('Note').props.keyboardAppearance).toBe('dark');
+  expect(amount()).toHaveStyle({ color: orange.colors.textPrimary, fontFamily: 'Inter_700Bold' });
+  expect(amount().props.placeholderTextColor).toBe(orange.colors.textTertiary);
+  expect(amount().props.selectionColor).toBe(orange.colors.primary);
+  expect(screen.getByLabelText('Note').props.selectionColor).toBe(orange.colors.primary);
+  const fills = screen.getAllByTestId('gradient').map((g) => JSON.stringify(g.props.colors));
+  expect(fills).toContain(JSON.stringify(orange.action));
 });

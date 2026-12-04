@@ -1,19 +1,22 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { shareCsv } from '../../src/data/export';
 import { toCsv } from '../../src/domain/csv';
 import { categoryIcon } from '../../src/ui/categoryIcons';
-import { Button, Chip, Section } from '../../src/ui/controls';
+import { Button, Chip, inputStyle, panelStyle, Section } from '../../src/ui/controls';
 import { PRIVACY } from '../../src/ui/Gate';
+import { fontSize, spacing } from '../../src/ui/look/metrics';
+import { Screen } from '../../src/ui/Screen';
 import { useSession } from '../../src/ui/SessionProvider';
+import { Text, TextInput } from '../../src/ui/Text';
 import { ThemePicker } from '../../src/ui/ThemePicker';
 import { column } from '../../src/ui/theme';
 import { makeStyles, useTheme } from '../../src/ui/ThemeProvider';
 
 export default function Settings() {
   const styles = useStyles();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { uid, family, expenses, categories, members, invite, removeMember, addCategory, setCategoryArchived, leave } = useSession();
   const [email, setEmail] = useState('');
   const [category, setCategory] = useState('');
@@ -27,8 +30,12 @@ export default function Settings() {
     ]);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>{family.name}</Text>
+    <Screen title="Settings">
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <View style={styles.family}>
+        <Text style={styles.label}>Family</Text>
+        <Text style={styles.title}>{family.name}</Text>
+      </View>
       <Section title={owner ? 'Members (tap to remove)' : 'Members'}>
         {members.filter((m) => m.active).map((m) => (
           <Chip key={m.uid} label={m.uid === family.ownerUid ? `${m.name} (owner)` : m.name} selected={false}
@@ -37,8 +44,8 @@ export default function Settings() {
       </Section>
       {owner && (
         <View style={styles.group}>
-          <TextInput accessibilityLabel="Email to invite" placeholder="Their Google email address" placeholderTextColor={colors.muted}
-            value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" keyboardAppearance={scheme} style={styles.input} />
+          <TextInput accessibilityLabel="Email to invite" placeholder="Their Google email address" placeholderTextColor={colors.textTertiary} selectionColor={colors.primary} cursorColor={colors.primary}
+            value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} />
           <Button label="Invite" icon="person-add-outline" disabled={!/^\S+@\S+\.\S+$/.test(email.trim())}
             onPress={() => { invite(email); setInvited(email.trim()); setEmail(''); }} />
           {invited && <Text style={styles.text}>Invite saved for {invited}. Send them the app yourself; they sign in with that address.</Text>}
@@ -51,25 +58,27 @@ export default function Settings() {
         ))}
       </Section>
       <View style={styles.group}>
-        <TextInput accessibilityLabel="New category" placeholder="New category" placeholderTextColor={colors.muted}
-          value={category} onChangeText={setCategory} maxLength={40} keyboardAppearance={scheme} style={styles.input} />
+        <TextInput accessibilityLabel="New category" placeholder="New category" placeholderTextColor={colors.textTertiary} selectionColor={colors.primary} cursorColor={colors.primary}
+          value={category} onChangeText={setCategory} maxLength={40} style={styles.input} />
         <Button label="Add category" icon="add-circle-outline" disabled={!category.trim()} onPress={() => { addCategory(category.trim()); setCategory(''); }} />
       </View>
       <ThemePicker />
-      <Button label="Recently deleted" icon="time-outline" onPress={() => router.push('/deleted')} />
-      <Button label="Export CSV (includes your private expenses)" icon="download-outline"
+      <Button label="Recently deleted" icon="time-outline" kind="secondary" onPress={() => router.push('/deleted')} />
+      <Button label="Export CSV (includes your private expenses)" icon="download-outline" kind="secondary"
         onPress={() => { shareCsv(toCsv(expenses, categories, members)).catch((e) => Alert.alert('Export failed', e.message)); }} />
       <Text style={styles.text}>{PRIVACY}</Text>
       <Button label="Sign out" icon="log-out-outline" kind="danger" onPress={leave} />
     </ScrollView>
+    </Screen>
   );
 }
 
-const useStyles = makeStyles((colors) => StyleSheet.create({
-  screen: { backgroundColor: colors.background },
-  content: { ...column, padding: 16, gap: 18 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '800' },
-  group: { gap: 8 },
-  input: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: 12, color: colors.text },
-  text: { color: colors.muted },
+const useStyles = makeStyles((c) => StyleSheet.create({
+  content: { ...column, padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl },
+  family: { ...panelStyle(c), padding: spacing.lg, gap: spacing.xs },
+  label: { color: c.textTertiary, fontSize: fontSize.xs, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1.2 },
+  title: { color: c.textPrimary, fontSize: fontSize.xl, fontWeight: '700' },
+  group: { gap: spacing.sm },
+  input: inputStyle(c),
+  text: { color: c.textTertiary, fontSize: fontSize.sm },
 }));

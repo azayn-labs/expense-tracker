@@ -2,22 +2,11 @@ import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'r
 import { Appearance, useColorScheme } from 'react-native';
 import { resolveColorTheme, type ColorThemeId } from './look/colorThemes';
 import type { Aurora, Gradient } from './look/themeGenerator';
-import type { Palette as HealthPalette } from './look/tokens';
+import type { Palette } from './look/tokens';
 import { resolveScheme, type Scheme, type ThemePreference } from './theme';
 import { loadLook, saveLook, type StoredLook } from './themeStore';
 
-// TEMPORARY (removed in the next step of the plan): the old colour names, mapped onto Health's tokens so the
-// screens that still read them keep building.
-const LEGACY = {
-  navy: 'background', onNavy: 'textPrimary', onNavyMuted: 'textSecondary', violet: 'primary',
-  accent: 'primary', card: 'surface', text: 'textPrimary', muted: 'textTertiary',
-  danger: 'error', warnBackground: 'warningBg', warnText: 'warning', navyField: 'inputGlass',
-  navyFieldText: 'textPrimary', navyFieldMuted: 'textTertiary',
-} as const satisfies Record<string, keyof HealthPalette>;
-type LegacyPalette = { [K in keyof typeof LEGACY]: string };
-export type Palette = HealthPalette & LegacyPalette;
-const withLegacy = (c: HealthPalette): Palette =>
-  ({ ...c, ...Object.fromEntries(Object.entries(LEGACY).map(([k, v]) => [k, c[v]])) }) as Palette;
+export type { Palette };
 
 interface Theme {
   colors: Palette;
@@ -32,7 +21,6 @@ interface Theme {
 }
 
 const ThemeContext = createContext<Theme | null>(null);
-const paletteCache = new Map<HealthPalette, Palette>();
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [look, setLook] = useState<StoredLook>(loadLook);
@@ -43,11 +31,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Theme>(() => {
     const variant = resolveColorTheme(look.colorTheme)[scheme];
-    let colors = paletteCache.get(variant.colors);
-    if (!colors) { colors = withLegacy(variant.colors); paletteCache.set(variant.colors, colors); }
     const update = (next: StoredLook) => { setLook(next); saveLook(next); };
     return {
-      colors,
+      colors: variant.colors,
       action: variant.action,
       progress: variant.progress,
       aurora: variant.aurora,

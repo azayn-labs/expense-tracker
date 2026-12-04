@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { todayLocal } from '../../src/domain/dates';
 import { ExpenseForm } from '../../src/ui/ExpenseForm';
+import { Screen } from '../../src/ui/Screen';
 import { useSession } from '../../src/ui/SessionProvider';
 import { lastDeleted } from '../../src/ui/undo';
 
@@ -12,6 +13,7 @@ export default function ExpenseScreen() {
   const [initial] = useState(() => expenses.find((e) => e.id === id));
 
   return (
+    <Screen title={initial ? 'Expense' : 'New expense'} back>
     <ExpenseForm
       initial={initial}
       uid={uid}
@@ -26,5 +28,6 @@ export default function ExpenseScreen() {
       }}
       onDelete={initial && (() => { remove(initial); lastDeleted.id = initial.id; router.back(); })}
     />
+    </Screen>
   );
 }

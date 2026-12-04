@@ -9,15 +9,8 @@ function Screens() {
   return (
     <SessionProvider>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{
-        headerStyle: { backgroundColor: colors.navy },
-        headerTintColor: colors.onNavy,
-        contentStyle: { backgroundColor: colors.background },
-      }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="expense/[id]" options={{ title: 'Expense' }} />
-        <Stack.Screen name="deleted" options={{ title: 'Recently deleted' }} />
-      </Stack>
+      {/* Every screen draws its own title over the aurora (src/ui/Screen.tsx), as Azayn Health does. */}
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
     </SessionProvider>
   );
 }

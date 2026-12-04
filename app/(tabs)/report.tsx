@@ -1,12 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { addDays, monthKey, previousMonth, todayLocal } from '../../src/domain/dates';
 import { formatCents } from '../../src/domain/money';
 import { monthlyReport, type Line } from '../../src/domain/report';
 import { categoryIcon, type IconName } from '../../src/ui/categoryIcons';
-import { Chip } from '../../src/ui/controls';
+import { Chip, panelStyle } from '../../src/ui/controls';
+import { fontSize, radius, spacing } from '../../src/ui/look/metrics';
+import { Screen } from '../../src/ui/Screen';
 import { useSession } from '../../src/ui/SessionProvider';
+import { Text } from '../../src/ui/Text';
 import { column } from '../../src/ui/theme';
 import { makeStyles, useTheme } from '../../src/ui/ThemeProvider';
 
@@ -18,7 +22,7 @@ const change = (now: number, before: number) =>
 
 export default function Report() {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, progress } = useTheme();
   const { uid, expenses, categories, members } = useSession();
   const current = monthKey(todayLocal(new Date()));
   const [month, setMonth] = useState(current);
@@ -28,18 +32,25 @@ export default function Report() {
     const top = Math.max(1, ...list.map((l) => l.totalCents));
     return (
       <View style={styles.card}>
-        <Text style={styles.heading}>{title}</Text>
+        <Text style={styles.label}>{title}</Text>
         {list.length === 0 && <Text style={styles.detail}>Nothing in this month or the one before.</Text>}
         {list.map((l) => (
           <View key={l.id} style={styles.line}>
             <View style={styles.between}>
-              <View style={styles.label}>
-                {icon && <Ionicons name={icon(l.id)} size={16} color={colors.accent} />}
+              <View style={styles.name}>
+                {icon && <Ionicons name={icon(l.id)} size={16} color={colors.primary} />}
                 <Text style={styles.text}>{name(l.id)}</Text>
               </View>
-              <Text style={styles.text}>{formatCents(l.totalCents)}</Text>
+              <Text style={styles.value}>{formatCents(l.totalCents)}</Text>
             </View>
-            <View style={[styles.bar, { width: `${Math.max(0, (l.totalCents / top) * 100)}%` }]} />
+            <View style={styles.track}>
+              <LinearGradient
+                colors={progress}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[styles.bar, { width: `${Math.max(0, (l.totalCents / top) * 100)}%` }]}
+              />
+            </View>
             <Text style={styles.detail}>{change(l.totalCents, l.previousCents)}</Text>
           </View>
         ))}
@@ -48,38 +59,46 @@ export default function Report() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View style={styles.between}>
-        <Chip icon="chevron-back" accessibilityLabel="Previous month" selected={false} onPress={() => setMonth(previousMonth(month))} />
-        <Text style={styles.heading}>{monthName(month)}</Text>
-        <Chip icon="chevron-forward" accessibilityLabel="Next month" selected={false} disabled={month >= current} onPress={() => setMonth(nextMonth(month))} />
-      </View>
-      <View style={styles.card}>
-        <Text style={styles.detail}>Shared spending</Text>
-        <Text style={styles.total}>{formatCents(report.sharedCents)}</Text>
-        <Text style={styles.detail}>{change(report.sharedCents, report.previousSharedCents)}</Text>
-      </View>
-      {lines('By category', report.byCategory, (id) => categories.find((c) => c.id === id)?.name ?? id, categoryIcon)}
-      {lines('Paid by', report.byPayer, (id) => members.find((m) => m.uid === id)?.name ?? 'Former member')}
-      <View style={styles.card}>
-        <Text style={styles.detail}>My private spending · only you see this</Text>
-        <Text style={styles.heading}>{formatCents(report.privateCents)}</Text>
-        <Text style={styles.detail}>{change(report.privateCents, report.previousPrivateCents)}</Text>
-      </View>
-    </ScrollView>
+    <Screen title="Report">
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.between}>
+          <Chip icon="chevron-back" accessibilityLabel="Previous month" selected={false} onPress={() => setMonth(previousMonth(month))} />
+          <Text style={styles.month}>{monthName(month)}</Text>
+          <Chip icon="chevron-forward" accessibilityLabel="Next month" selected={false} disabled={month >= current} onPress={() => setMonth(nextMonth(month))} />
+        </View>
+        <View style={styles.card}>
+          <Text style={styles.label}>Shared spending</Text>
+          <Text style={styles.total}>{formatCents(report.sharedCents)}</Text>
+          <Text style={styles.detail}>{change(report.sharedCents, report.previousSharedCents)}</Text>
+        </View>
+        {lines('By category', report.byCategory, (id) => categories.find((c) => c.id === id)?.name ?? id, categoryIcon)}
+        {lines('Paid by', report.byPayer, (id) => members.find((m) => m.uid === id)?.name ?? 'Former member')}
+        <View style={styles.card}>
+          <View style={styles.name}>
+            <Ionicons name="lock-closed-outline" size={13} color={colors.textTertiary} />
+            <Text style={styles.label}>My private spending · only you see this</Text>
+          </View>
+          <Text style={styles.subtotal}>{formatCents(report.privateCents)}</Text>
+          <Text style={styles.detail}>{change(report.privateCents, report.previousPrivateCents)}</Text>
+        </View>
+      </ScrollView>
+    </Screen>
   );
 }
 
-const useStyles = makeStyles((colors) => StyleSheet.create({
-  screen: { backgroundColor: colors.background },
-  content: { ...column, padding: 12, gap: 12 },
-  card: { backgroundColor: colors.card, borderRadius: 14, padding: 16, gap: 8 },
+const useStyles = makeStyles((c) => StyleSheet.create({
+  content: { ...column, padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
+  card: { ...panelStyle(c), padding: spacing.lg, gap: spacing.sm },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heading: { color: colors.text, fontSize: 18, fontWeight: '700' },
-  total: { color: colors.text, fontSize: 38, fontWeight: '800' },
-  text: { color: colors.text, fontSize: 15 },
-  detail: { color: colors.muted, fontSize: 13 },
-  line: { gap: 4 },
-  label: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  bar: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  label: { color: c.textTertiary, fontSize: fontSize.xs, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1.2 },
+  month: { color: c.textPrimary, fontSize: fontSize.xl, fontWeight: '700' },
+  total: { color: c.textPrimary, fontSize: 38, fontWeight: '800', letterSpacing: -0.5 },
+  subtotal: { color: c.textPrimary, fontSize: fontSize.xxl, fontWeight: '700' },
+  text: { color: c.textPrimary, fontSize: fontSize.md, fontWeight: '500' },
+  value: { color: c.textPrimary, fontSize: fontSize.md, fontWeight: '600' },
+  detail: { color: c.textTertiary, fontSize: fontSize.sm },
+  line: { gap: 6, marginTop: spacing.xs },
+  track: { height: 6, borderRadius: radius.pill, backgroundColor: c.surface3, overflow: 'hidden' },
+  bar: { height: 6, borderRadius: radius.pill },
 }));

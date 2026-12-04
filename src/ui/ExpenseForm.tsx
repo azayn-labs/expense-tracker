@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { addDays } from '../domain/dates';
 import type { ExpenseInput } from '../domain/documents';
 import { parseAmount } from '../domain/money';
 import type { Category, Expense, Member, Visibility } from '../domain/types';
-import { Button, Chip, Section } from './controls';
+import { Button, Chip, inputStyle, Section } from './controls';
 import { categoryIcon } from './categoryIcons';
+import { fontSize, radius, spacing } from './look/metrics';
+import { Text, TextInput } from './Text';
 import { column } from './theme';
 import { makeStyles, useTheme } from './ThemeProvider';
 
@@ -24,7 +26,7 @@ const editableAmount = (cents: number) => `${Math.floor(Math.abs(cents) / 100)},
 
 export function ExpenseForm({ initial, uid, today, lastCategoryId, members, categories, onSave, onDelete }: Props) {
   const styles = useStyles();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const readOnly = initial !== undefined && initial.createdBy !== uid;
   const [amount, setAmount] = useState(initial ? editableAmount(initial.amountCents) : '');
   const [refund, setRefund] = useState(initial ? initial.amountCents < 0 : false);
@@ -46,7 +48,7 @@ export function ExpenseForm({ initial, uid, today, lastCategoryId, members, cate
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.screen} keyboardVerticalOffset={90}>
+    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {readOnly && <Text style={styles.notice}>Only the person who added this expense can change it.</Text>}
         <View style={styles.amountRow}>
@@ -54,12 +56,13 @@ export function ExpenseForm({ initial, uid, today, lastCategoryId, members, cate
             accessibilityLabel="Amount"
             autoFocus={!initial}
             keyboardType="decimal-pad"
-            keyboardAppearance={scheme}
             editable={!readOnly}
             value={amount}
             onChangeText={setAmount}
             placeholder="0,00"
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={colors.textTertiary}
+            selectionColor={colors.primary}
+            cursorColor={colors.primary}
             style={styles.amount}
           />
           <Text style={styles.currency}>€</Text>
@@ -100,15 +103,16 @@ export function ExpenseForm({ initial, uid, today, lastCategoryId, members, cate
           value={note}
           onChangeText={setNote}
           maxLength={500}
-          keyboardAppearance={scheme}
           placeholder="Note (optional)"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.textTertiary}
+            selectionColor={colors.primary}
+            cursorColor={colors.primary}
           style={styles.note}
         />
 
         <View style={styles.refund}>
           <Text style={styles.date}>This is a refund</Text>
-          <Switch accessibilityLabel="Refund" disabled={readOnly} value={refund} onValueChange={setRefund} />
+          <Switch accessibilityLabel="Refund" trackColor={{ false: colors.surface3, true: colors.primary }} thumbColor={colors.textPrimary} disabled={readOnly} value={refund} onValueChange={setRefund} />
         </View>
 
         {!readOnly && onDelete && <Button label="Delete" icon="trash-outline" kind="danger" onPress={onDelete} />}
@@ -122,16 +126,16 @@ export function ExpenseForm({ initial, uid, today, lastCategoryId, members, cate
   );
 }
 
-const useStyles = makeStyles((colors) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { ...column, padding: 16, gap: 18 },
-  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  amount: { fontSize: 48, fontWeight: '700', color: colors.text, minWidth: 140, textAlign: 'right' },
-  currency: { fontSize: 32, color: colors.muted },
-  error: { color: colors.danger, textAlign: 'center' },
-  notice: { backgroundColor: colors.warnBackground, color: colors.warnText, padding: 10, borderRadius: 8 },
-  date: { color: colors.text, fontSize: 15 },
-  note: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: 12, color: colors.text },
+const useStyles = makeStyles((c) => StyleSheet.create({
+  screen: { flex: 1 },
+  content: { ...column, padding: spacing.lg, gap: spacing.xl },
+  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  amount: { fontSize: 48, fontWeight: '700', color: c.textPrimary, minWidth: 140, textAlign: 'right', letterSpacing: -0.5 },
+  currency: { fontSize: 32, color: c.textTertiary },
+  error: { color: c.error, textAlign: 'center', fontSize: fontSize.md },
+  notice: { backgroundColor: c.warningBg, color: c.warning, padding: spacing.md, borderRadius: radius.md, fontSize: fontSize.md },
+  date: { color: c.textPrimary, fontSize: fontSize.lg, fontWeight: '500' },
+  note: inputStyle(c),
   refund: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  footer: { ...column, padding: 16 },
+  footer: { ...column, padding: spacing.lg },
 }));

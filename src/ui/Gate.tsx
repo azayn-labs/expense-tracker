@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { inviteDoc } from '../data/paths';
 import { readFromServer } from '../data/store';
 import { acceptInviteWrites, type User, type Write } from '../domain/documents';
-import { Button } from './controls';
+import { Button, inputStyle } from './controls';
+import { fontSize, radius, spacing } from './look/metrics';
+import { ScreenBackground } from './ScreenBackground';
+import { Text, TextInput } from './Text';
 import { column } from './theme';
 import { makeStyles, useTheme } from './ThemeProvider';
 
@@ -12,12 +16,15 @@ export const PRIVACY =
 
 function Page({ title, error, children }: { title: string; error: string | null; children: React.ReactNode }) {
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScreenBackground style={{ paddingTop: insets.top }}>
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>{title}</Text>
       {error && <Text style={styles.error}>{error}</Text>}
       {children}
     </ScrollView>
+    </ScreenBackground>
   );
 }
 
@@ -36,9 +43,9 @@ export function Connecting({ error, onSignOut }: { error: string | null; onSignO
   const { colors } = useTheme();
   return (
     <Page title="Connecting…" error={error}>
-      <ActivityIndicator color={colors.onNavy} size="large" />
+      <ActivityIndicator color={colors.primary} size="large" />
       <Text style={styles.text}>The first time, this needs an internet connection.</Text>
-      {onSignOut && <Button label="Sign out" icon="log-out-outline" onPress={onSignOut} />}
+      {onSignOut && <Button label="Sign out" icon="log-out-outline" kind="secondary" onPress={onSignOut} />}
     </Page>
   );
 }
@@ -74,23 +81,22 @@ export function Onboarding({ user, error, onCreate, onAccept, onSignOut }: Onboa
       {invite ? (
         <Button label="Join the family" icon="people-outline" onPress={() => onAccept(acceptInviteWrites(invite, user))} />
       ) : (
-        <Button label="Check again" icon="refresh-outline" onPress={look} />
+        <Button label="Check again" icon="refresh-outline" kind="secondary" onPress={look} />
       )}
       <Text style={styles.text}>Or start a new family:</Text>
-      <TextInput accessibilityLabel="Family name" placeholder="Family name" placeholderTextColor={colors.navyFieldMuted} value={name} onChangeText={setName} maxLength={100} keyboardAppearance="light" style={styles.input} />
+      <TextInput accessibilityLabel="Family name" placeholder="Family name" placeholderTextColor={colors.textTertiary} selectionColor={colors.primary} cursorColor={colors.primary} value={name} onChangeText={setName} maxLength={100} style={styles.input} />
       <Button label="Create family" icon="home-outline" disabled={!name.trim()} onPress={() => onCreate(name.trim())} />
       <Text style={styles.small}>{PRIVACY}</Text>
-      <Button label="Sign out" icon="log-out-outline" onPress={onSignOut} />
+      <Button label="Sign out" icon="log-out-outline" kind="secondary" onPress={onSignOut} />
     </Page>
   );
 }
 
-const useStyles = makeStyles((colors) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.navy },
-  content: { ...column, flexGrow: 1, justifyContent: 'center', padding: 24, gap: 16 },
-  title: { color: colors.onNavy, fontSize: 28, fontWeight: '800', textAlign: 'center' },
-  text: { color: colors.onNavy, textAlign: 'center', fontSize: 15 },
-  small: { color: colors.onNavyMuted, textAlign: 'center', fontSize: 13 },
-  error: { backgroundColor: colors.warnBackground, color: colors.warnText, padding: 12, borderRadius: 8 },
-  input: { backgroundColor: colors.navyField, borderRadius: 10, padding: 14, color: colors.navyFieldText },
+const useStyles = makeStyles((c) => StyleSheet.create({
+  content: { ...column, flexGrow: 1, justifyContent: 'center', padding: spacing.xxl, gap: spacing.lg },
+  title: { color: c.textPrimary, fontSize: fontSize.display, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
+  text: { color: c.textSecondary, textAlign: 'center', fontSize: fontSize.lg },
+  small: { color: c.textTertiary, textAlign: 'center', fontSize: fontSize.sm },
+  error: { backgroundColor: c.errorBg, color: c.error, padding: spacing.md, borderRadius: radius.md, fontSize: fontSize.md },
+  input: inputStyle(c),
 }));
