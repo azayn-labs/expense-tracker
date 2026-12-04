@@ -1,0 +1,61 @@
+# Handoff (updated 2026-12-04, end of stage 1, on the MacBook)
+
+## 1. Product
+- Family expense tracker "Azayn Expense Tracker" (also the launcher label; "Azayn" alone was not identifiable,
+  user 2026-12-04), Android only, package `com.azayn.expense`. Main test phone: Galaxy Z Fold 7 (SM-F966B).
+- Stage 1 is **complete and device-verified** (see the progress log). It looks like the user's Azayn Health app:
+  7 colour themes × light/dark, copied from `azayn-labs/healthu` @ `26362f7`.
+- **Next: spaces, pockets, transfers, recurring payments and push alerts**, designed and approved:
+  `docs/superpowers/specs/2026-12-04-spaces-pockets-design.md`. Phase 1 (release signing) is done; phase 2 (Spaces)
+  is next and needs its plan.
+- Deferred (user wanted them, agreed later): receipt scan, bank SMS, statement import, splits ("who owes whom").
+
+## 2. Firebase
+| Item | Value |
+|---|---|
+| Project | `azayn-expense`, owned by admin@azayn.com; the CLI on the Mac is logged in as that account |
+| Database | Firestore `(default)`, `eur3` (permanent) |
+| Android app ID | `1:196198298635:android:c19f95fd22cf528832c30e` |
+| Registered SHA-1 | release `80:94:40:46:86:9B:6E:38:97:E5:AD:58:35:A0:81:07:B5:E0:51:98`; debug `5E:8F:16:…:F6:25` (public template key, test builds only) |
+| Rules | deployed = `firestore.rules` at commit `0329da3` (private writes need a user record) |
+| Plan | still free (Spark). Phase 5 moves to Blaze: the user attaches the card and sets a €1 budget alert |
+
+The account also holds unrelated projects `health` and `wardrobe`: do not touch them.
+
+## 3. Release signing (irreplaceable)
+- Key: `~/.azayn/azayn-release.jks` (alias `azayn`); passwords only in `~/.gradle/gradle.properties` (mode 600).
+  The user was asked to back both up together. If lost, no update installs over the app again.
+- `plugins/withReleaseSigning.js` signs releases with it and stops a release build if it is missing.
+- Both phones run the release-signed **versionCode 2**. Raise `versionCode` for every update. See `docs/release.md`.
+
+## 4. Mac setup that works
+```bash
+source ~/.nvm/nvm.sh && nvm use 24          # Node 26 is the default; use 24
+export JAVA_HOME=$(/usr/libexec/java_home -v 21) ANDROID_HOME=$HOME/Library/Android/sdk   # Temurin 21, user-local
+npm ci && npm run typecheck && npm test && npm run test:rules
+npx expo prebuild -p android --clean        # only when native config, icons or packages change
+(cd android && NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a)   # ~1.5 min warm
+```
+- Image-only changes: clear `android/app/build/generated/{res,assets}/react` first, or the old image ships.
+- Phone: wireless debugging; the port changes when the connection drops: `adb mdns services`, then `adb connect`.
+  The Fold has two displays; screenshot the cover screen with `screencap -p -d 4630946872173396372`.
+- Emulator `Medium_Phone_API_37.0`, signed in as member@example.com (a real account: never send, share or save
+  anything from it). Its Gboard has shown letters for the amount field since 2026-12-04; the Fold shows the number pad.
+- SVG → PNG: headless Chrome (`/Applications/Google Chrome.app`). Sources in `assets/brand/*.svg`.
+
+## 5. Test data (Firestore)
+Family "Family" (owner owner, member member). Shared: Electricity edited 5,30 €, Food 12,50 €.
+Private: Member "private test" 7,00 €, Owner "Owner private" 3,33 €.
+
+## 6. Known minor issues (from the final review, deferred)
+Invite squatting / no Decline button; stale-screen move can restore a deleted expense; non-founder "Create family"
+shows a raw error; an error message can carry over to the next sign-in; "last used category" uses the newest date;
+exported CSV stays in the cache after sign-out; silent rejection after a restart; rules accept month 13; Report tab
+keeps the old month across midnight; founders' addresses in `firestore.rules`; weak signing test; deep link before
+data loads can duplicate; sync-error banner loses side margins on phones; unknown future theme id overwritten on a
+Light/Dark change; landscape side insets; Rose tile full width; offline sign-in attempt shows a raw network error.
+Also unchecked: Android developer verification for sideloaded apps.
+
+## 7. Working with the user
+See `CLAUDE.md`. They give feedback from the phone as work goes; ask before uninstalling anything on it, and never
+screenshot their home screen or other apps.

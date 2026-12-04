@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Launcher background: the logo's navy with its violet glow in two corners. -->
+  <defs>
+    <radialGradient id="tl" cx="0.1" cy="0.05" r="0.6"><stop offset="0" stop-color="#3D4BFF" stop-opacity="0.55"/><stop offset="1" stop-color="#3D4BFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="br" cx="0.95" cy="1" r="0.6"><stop offset="0" stop-color="#8B3DFF" stop-opacity="0.6"/><stop offset="1" stop-color="#8B3DFF" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#07033A"/>
+  <rect width="1024" height="1024" fill="url(#tl)"/>
+  <rect width="1024" height="1024" fill="url(#br)"/>
+</svg>

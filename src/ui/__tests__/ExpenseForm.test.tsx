@@ -1,0 +1,121 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { ExpenseForm } from '../ExpenseForm';
+import type { Expense } from '../../domain/types';
+import { resolveColorTheme } from '../look/colorThemes';
+import { ThemeProvider } from '../ThemeProvider';
+
+jest.mock('../themeStore', () => ({ loadLook: () => ({ theme: mockPref.value, colorTheme: mockPref.colorTheme }), saveLook: jest.fn() }));
+const mockPref = { value: 'light' as 'light' | 'dark', colorTheme: 'azayn' };
+beforeEach(() => { mockPref.value = 'light'; mockPref.colorTheme = 'azayn'; });
+const renderThemed = (ui: React.ReactElement) => render(ui, { wrapper: ThemeProvider });
+
+const base = {
+  uid: 'me', today: '2027-02-10', lastCategoryId: 'travel',
+  members: [{ uid: 'me', name: 'You', email: '', active: true }, { uid: 'ana', name: 'Ana', email: '', active: true }],
+  categories: [{ id: 'food', name: 'Food', archived: false }, { id: 'travel', name: 'Travel', archived: false }],
+};
+const amount = () => screen.getByLabelText('Amount');
+const save = () => screen.getByRole('button', { name: 'Save' });
+
+test('focuses the amount with a decimal keypad', async () => {
+  await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
+  expect(amount().props.autoFocus).toBe(true);
+  expect(amount().props.keyboardType).toBe('decimal-pad');
+});
+
+test('cannot save without a valid amount', async () => {
+  const onSave = jest.fn();
+  await renderThemed(<ExpenseForm {...base} onSave={onSave} />);
+  expect(save()).toBeDisabled();
+  await fireEvent.changeText(amount(), '1.234');
+  await fireEvent.press(save());
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+test('saves with today, the last used category and shared as defaults', async () => {
+  const onSave = jest.fn();
+  await renderThemed(<ExpenseForm {...base} onSave={onSave} />);
+  await fireEvent.changeText(amount(), '12,50');
+  await fireEvent.press(save());
+  expect(onSave).toHaveBeenCalledWith({
+    amountCents: 1250, date: '2027-02-10', categoryId: 'travel', note: '', paidBy: 'me', visibility: 'shared',
+  });
+});
+
+test('the Refund chip negates the amount and shows it as negative', async () => {
+  const onSave = jest.fn();
+  await renderThemed(<ExpenseForm {...base} onSave={onSave} />);
+  await fireEvent.changeText(amount(), '3');
+  expect(screen.queryByText('−')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Refund' }));
+  expect(screen.getByRole('button', { name: 'Refund' })).toBeSelected();
+  const c = resolveColorTheme('azayn').light.colors;
+  expect(screen.getByText('−')).toHaveStyle({ color: c.error });
+  expect(amount()).toHaveStyle({ color: c.error });
+  await fireEvent.press(save());
+  expect(onSave.mock.calls[0][0].amountCents).toBe(-300);
+});
+
+test('amount, Refund and Note come before Category, so the keypad does not hide them', async () => {
+  await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
+  const tree = JSON.stringify(screen.toJSON());
+  const at = (s: string) => tree.indexOf(s);
+  expect(at('"Amount"')).toBeGreaterThan(-1);
+  expect(at('"Refund"')).toBeGreaterThan(at('"Amount"'));
+  expect(at('"Note (optional)"')).toBeGreaterThan(at('"Refund"'));
+  expect(at('"Category"')).toBeGreaterThan(at('"Note (optional)"'));
+});
+
+test('private expenses hide "Paid by"', async () => {
+  await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
+  expect(screen.queryByText('Paid by')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Only me' }));
+  expect(screen.queryByText('Paid by')).toBeNull();
+});
+
+test("someone else's expense is read-only", async () => {
+  const initial: Expense = {
+    id: 'e', visibility: 'shared', pending: false, amountCents: 500, date: '2027-02-01', categoryId: 'food',
+    note: 'x', paidBy: 'ana', createdBy: 'ana', createdAt: 1, updatedAt: 1, deletedAt: null,
+  };
+  await renderThemed(<ExpenseForm {...base} initial={initial} onSave={jest.fn()} onDelete={jest.fn()} />);
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+  expect(amount().props.editable).toBe(false);
+});
+
+test('date buttons are icons with spoken labels', async () => {
+  await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
+  expect(screen.getByRole('button', { name: 'Earlier date' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Later date' })).toBeDisabled();
+  expect(screen.getAllByTestId('icon-chevron-back').length).toBeGreaterThan(0);
+});
+
+test('category chips show their icon', async () => {
+  await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
+  expect(screen.getByTestId('icon-restaurant-outline')).toBeTruthy();
+  expect(screen.getByTestId('icon-airplane-outline')).toBeTruthy();
+});
+
+test('in Orange dark, the form wears the theme', async () => {
+  mockPref.value = 'dark';
+  mockPref.colorTheme = 'orange';
+  const orange = resolveColorTheme('orange').dark;
+  await renderThemed(<ExpenseForm {...base} onSave={jest.fn()} />);
+  expect(amount()).toHaveStyle({ color: orange.colors.textPrimary, fontFamily: 'Inter_700Bold' });
+  expect(amount().props.placeholderTextColor).toBe(orange.colors.textTertiary);
+  expect(amount().props.selectionColor).toBe(orange.colors.primary);
+  expect(screen.getByLabelText('Note').props.selectionColor).toBe(orange.colors.primary);
+  const fills = screen.getAllByTestId('gradient').map((g) => JSON.stringify(g.props.colors));
+  expect(fills).toContain(JSON.stringify(orange.action));
+});
+
+test("someone else's refund chip cannot be changed", async () => {
+  const initial: Expense = {
+    id: 'e', visibility: 'shared', pending: false, amountCents: -500, date: '2027-02-01', categoryId: 'food',
+    note: 'x', paidBy: 'ana', createdBy: 'ana', createdAt: 1, updatedAt: 1, deletedAt: null,
+  };
+  await renderThemed(<ExpenseForm {...base} initial={initial} onSave={jest.fn()} />);
+  expect(screen.getByRole('button', { name: 'Refund' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Refund' })).toBeSelected();
+});

@@ -1,0 +1,85 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { shareCsv } from '../../src/data/export';
+import { toCsv } from '../../src/domain/csv';
+import { isInviteEmail } from '../../src/domain/email';
+import { categoryIcon } from '../../src/ui/categoryIcons';
+import { Button, Chip, inputStyle, panelStyle, Section } from '../../src/ui/controls';
+import { PRIVACY } from '../../src/ui/Gate';
+import { fontSize, spacing } from '../../src/ui/look/metrics';
+import { Screen } from '../../src/ui/Screen';
+import { useSession } from '../../src/ui/SessionProvider';
+import { Text, TextInput } from '../../src/ui/Text';
+import { ThemePicker } from '../../src/ui/ThemePicker';
+import { column } from '../../src/ui/theme';
+import { makeStyles, useTheme } from '../../src/ui/ThemeProvider';
+
+export default function Settings() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const { uid, family, expenses, categories, members, invite, removeMember, addCategory, setCategoryArchived, leave } = useSession();
+  const [email, setEmail] = useState('');
+  const [category, setCategory] = useState('');
+  const [invited, setInvited] = useState<string | null>(null);
+  const owner = family.ownerUid === uid;
+
+  const confirmRemove = (id: string, name: string) =>
+    Alert.alert(`Remove ${name}?`, 'They lose access. Their shared expenses stay.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => removeMember(id) },
+    ]);
+
+  return (
+    <Screen title="Settings">
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <View style={styles.family}>
+        <Text style={styles.label}>Family</Text>
+        <Text style={styles.title}>{family.name}</Text>
+      </View>
+      <Section title={owner ? 'Members (tap to remove)' : 'Members'}>
+        {members.filter((m) => m.active).map((m) => (
+          <Chip key={m.uid} label={m.uid === family.ownerUid ? `${m.name} (owner)` : m.name} selected={false}
+            disabled={!owner || m.uid === uid} onPress={() => confirmRemove(m.uid, m.name)} />
+        ))}
+      </Section>
+      {owner && (
+        <View style={styles.group}>
+          <TextInput accessibilityLabel="Email to invite" placeholder="Their Google email address" placeholderTextColor={colors.textTertiary} selectionColor={colors.primary} cursorColor={colors.primary}
+            value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} />
+          <Button label="Invite" icon="person-add-outline" disabled={!isInviteEmail(email)}
+            onPress={() => { invite(email); setInvited(email.trim()); setEmail(''); }} />
+          {invited && <Text style={styles.text}>Invite saved for {invited}. Send them the app yourself; they sign in with that address.</Text>}
+        </View>
+      )}
+      <Section title="Categories (tap to hide or show)">
+        {categories.map((c) => (
+          <Chip key={c.id} label={c.archived ? `${c.name} (hidden)` : c.name} icon={categoryIcon(c.id)} selected={!c.archived}
+            onPress={() => setCategoryArchived(c.id, !c.archived)} />
+        ))}
+      </Section>
+      <View style={styles.group}>
+        <TextInput accessibilityLabel="New category" placeholder="New category" placeholderTextColor={colors.textTertiary} selectionColor={colors.primary} cursorColor={colors.primary}
+          value={category} onChangeText={setCategory} maxLength={40} style={styles.input} />
+        <Button label="Add category" icon="add-circle-outline" disabled={!category.trim()} onPress={() => { addCategory(category.trim()); setCategory(''); }} />
+      </View>
+      <ThemePicker />
+      <Button label="Recently deleted" icon="time-outline" kind="secondary" onPress={() => router.push('/deleted')} />
+      <Button label="Export CSV (includes your private expenses)" icon="download-outline" kind="secondary"
+        onPress={() => { shareCsv(toCsv(expenses, categories, members)).catch((e) => Alert.alert('Export failed', e.message)); }} />
+      <Text style={styles.text}>{PRIVACY}</Text>
+      <Button label="Sign out" icon="log-out-outline" kind="danger" onPress={leave} />
+    </ScrollView>
+    </Screen>
+  );
+}
+
+const useStyles = makeStyles((c) => StyleSheet.create({
+  content: { ...column, padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl },
+  family: { ...panelStyle(c), padding: spacing.lg, gap: spacing.xs },
+  label: { color: c.textTertiary, fontSize: fontSize.xs, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1.2 },
+  title: { color: c.textPrimary, fontSize: fontSize.xl, fontWeight: '700' },
+  group: { gap: spacing.sm },
+  input: inputStyle(c),
+  text: { color: c.textSecondary, fontSize: fontSize.sm },
+}));

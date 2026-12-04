@@ -1,0 +1,154 @@
+rules_version = '2';
+
+// The only access control in the app: there is no server code. Anything not allowed here is denied.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Who may start a new family. People they invite do not need to be listed.
+    function founders() { return ['admin@azayn.com', 'owner@example.com', 'member@example.com']; }
+
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+
+    function familyPath(fid) { return /databases/$(database)/documents/families/$(fid); }
+    function memberPath(fid, uid) { return /databases/$(database)/documents/families/$(fid)/members/$(uid); }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function invitePath(email) { return /databases/$(database)/documents/invites/$(email); }
+
+    function isActive(fid) {
+      return signedIn() && exists(memberPath(fid, request.auth.uid))
+        && get(memberPath(fid, request.auth.uid)).data.active == true;
+    }
+    // As isActive, but also true for a membership created in the same batch.
+    function isActiveAfter(fid) {
+      return signedIn() && existsAfter(memberPath(fid, request.auth.uid))
+        && getAfter(memberPath(fid, request.auth.uid)).data.active == true;
+    }
+    function isOwner(fid) {
+      return isActive(fid) && get(familyPath(fid)).data.ownerUid == request.auth.uid;
+    }
+    function invitedTo(fid) {
+      return verified() && exists(invitePath(myEmail()))
+        && get(invitePath(myEmail())).data.familyId == fid;
+    }
+
+    function validMember(d) {
+      return d.keys().hasOnly(['name', 'email', 'active']) && d.keys().hasAll(['name', 'email', 'active'])
+        && d.name is string && d.name.size() <= 200
+        && d.email is string && d.email.lower() == myEmail()
+        && d.active == true;
+    }
+    // Joining uses up the invite and records the membership on the user, all in one batch.
+    function joinsByInvite(fid, uid) {
+      return isSelf(uid) && invitedTo(fid) && validMember(request.resource.data)
+        && !existsAfter(invitePath(myEmail()))
+        && getAfter(userPath(uid)).data.familyId == fid;
+    }
+    function foundsFamily(fid, uid) {
+      return isSelf(uid) && verified() && myEmail() in founders()
+        && !exists(familyPath(fid))
+        && getAfter(familyPath(fid)).data.ownerUid == uid
+        && validMember(request.resource.data)
+        && getAfter(userPath(uid)).data.familyId == fid;
+    }
+
+    match /users/{uid} {
+      allow get: if isSelf(uid);
+      // One family at a time: leaving the old one means being removed from it.
+      allow create, update: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(['familyId'])
+        && request.resource.data.familyId is string
+        && isActiveAfter(request.resource.data.familyId)
+        && (resource == null
+          || resource.data.familyId == request.resource.data.familyId
+          || !exists(memberPath(resource.data.familyId, uid))
+          || get(memberPath(resource.data.familyId, uid)).data.active == false);
+
+      match /privateExpenses/{id} {
+        allow read, delete: if isSelf(uid);
+        // Only someone who has been in a family has a user record; this keeps strangers off the free quota.
+        allow create: if isSelf(uid) && exists(userPath(uid)) && validPrivate(uid);
+        allow update: if isSelf(uid) && exists(userPath(uid)) && validPrivate(uid) && keepsOrigin();
+      }
+    }
+
+    match /invites/{email} {
+      allow get: if (verified() && email == myEmail())
+        || (resource != null && isOwner(resource.data.familyId));
+      allow create: if validInvite(email);
+      allow update: if validInvite(email) && resource.data.familyId == request.resource.data.familyId;
+      allow delete: if (verified() && email == myEmail()) || isOwner(resource.data.familyId);
+    }
+
+    function validInvite(email) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['familyId', 'invitedBy']) && d.familyId is string
+        && email == email.lower()
+        && isOwner(d.familyId) && d.invitedBy == request.auth.uid;
+    }
+
+    match /families/{fid} {
+      allow get: if isActive(fid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'ownerUid'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
+        && request.resource.data.ownerUid == request.auth.uid
+        && isActiveAfter(fid);
+
+      match /members/{uid} {
+        allow get: if isSelf(uid) || isActive(fid);
+        allow list: if isActive(fid);
+        allow create: if foundsFamily(fid, uid) || joinsByInvite(fid, uid);
+        allow update: if joinsByInvite(fid, uid)
+          || (isOwner(fid) && uid != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+            && request.resource.data.active == false);
+      }
+
+      match /categories/{id} {
+        allow read: if isActive(fid);
+        allow create, update: if isActiveAfter(fid)
+          && request.resource.data.keys().hasOnly(['name', 'archived'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+          && request.resource.data.archived is bool;
+      }
+
+      match /expenses/{id} {
+        allow read: if isActive(fid);
+        allow create: if isActive(fid) && validExpense(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && exists(memberPath(fid, request.resource.data.paidBy));
+        allow update: if isActive(fid) && resource.data.createdBy == request.auth.uid
+          && validExpense(request.resource.data) && keepsOrigin()
+          && (request.resource.data.paidBy == resource.data.paidBy
+            || exists(memberPath(fid, request.resource.data.paidBy)));
+        allow delete: if isActive(fid) && resource.data.createdBy == request.auth.uid;
+      }
+    }
+
+    function validExpense(d) {
+      let keys = ['amountCents', 'date', 'categoryId', 'note', 'paidBy', 'createdBy', 'createdAt', 'updatedAt', 'deletedAt'];
+      return d.keys().hasOnly(keys) && d.keys().hasAll(keys)
+        && d.amountCents is int && d.amountCents != 0
+        && d.amountCents >= -100000000 && d.amountCents <= 100000000
+        && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.categoryId is string && d.categoryId.size() > 0 && d.categoryId.size() <= 64
+        && d.note is string && d.note.size() <= 500
+        && d.paidBy is string && d.createdBy is string
+        && d.createdAt is number && d.updatedAt is number
+        && (d.deletedAt == null || d.deletedAt is number);
+    }
+    function validPrivate(uid) {
+      return validExpense(request.resource.data)
+        && request.resource.data.createdBy == uid && request.resource.data.paidBy == uid;
+    }
+    function keepsOrigin() {
+      return request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+  }
+}
