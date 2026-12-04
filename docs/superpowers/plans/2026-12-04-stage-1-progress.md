@@ -29,3 +29,8 @@ Task 6/7: Ruling: sign-in, connecting and onboarding are gate components in Sess
 Task 7/8/10: code written (session, signOut tested; firestore store, auth, export, settings). Preview store removed. Device verification outstanding.
 Build: first connected build failed (Kotlin metadata 2.4 vs 2.2). Added expo-build-properties kotlinVersion 2.3.21; rebuild stopped by the user (PC struggling). UNVERIFIED.
 Handoff to MacBook 2026-12-04: see docs/HANDOFF.md. To resume with the executing-plans skill, copy this file to .superpowers/sdd/2026-12-04-stage-1-usable-tracker/progress.md.
+MacBook 2026-12-04: Temurin 21 (user-local), Node 24. Connected release build succeeds: Kotlin 2.3.21 override WORKS (first build 9m13s). APK signer SHA-1 5e8f16… matches Firebase.
+Device-verified (Fold 7 as owner, emulator as member): sign-in, create family, invite, join, member list live, category hide/show syncs, add shared/private, Fold does NOT see Member's private expense, offline save closes at once with "waiting to sync", syncs once after reconnect, sign-out warning with unsynced change (cancelled).
+Theme setting and icons added (plan docs/superpowers/plans/2026-12-04-theme-and-icons.md): reviewed; 2 fixes; deferred minors: Android keyboard follows phone not app; icon glyphs may enter TalkBack names; archived category not marked on rows; faint dark input borders.
+Found, not fixed: floating Save bar covers Note/Refund with keypad open; "Invite saved" message stays after join and shows before server ack; no pending-invite list.
+NOT yet verified: edit, delete/undo, shared→private move, member removal, CSV export, fold/unfold mid-entry, inner screen, theme on inner screen.
