@@ -40,7 +40,7 @@ Branch `stage-1` (not merged into `main`, no remote).
 | 12 release signing, acceptance | Not started |
 | Final whole-branch review | Not done |
 
-Last test results: typecheck clean and 58 unit tests passing (before the build-version change); 35 rules tests passing after the founders rule.
+Last test results: typecheck clean and 58 unit tests passing at handoff; 35 rules tests passing after the founders rule (not rerun since; rules unchanged).
 
 **The phone currently has the old preview build** (sample data, nothing saved or synced). It was seen working on the cover screen: list, add form, report. Saving, delete/undo, inner screen and fold/unfold were never tried.
 
