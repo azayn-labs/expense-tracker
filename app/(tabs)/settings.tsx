@@ -8,6 +8,7 @@ import { categoryIcon } from '../../src/ui/categoryIcons';
 import { Button, Chip, inputStyle, panelStyle, Section } from '../../src/ui/controls';
 import { PRIVACY } from '../../src/ui/Gate';
 import { fontSize, spacing } from '../../src/ui/look/metrics';
+import { useTabBarSpace } from '../../src/ui/FloatingTabBar';
 import { Screen } from '../../src/ui/Screen';
 import { useSession } from '../../src/ui/SessionProvider';
 import { Text, TextInput } from '../../src/ui/Text';
@@ -17,6 +18,7 @@ import { makeStyles, useTheme } from '../../src/ui/ThemeProvider';
 
 export default function Settings() {
   const styles = useStyles();
+  const space = useTabBarSpace();
   const { colors } = useTheme();
   const { uid, family, expenses, categories, members, invite, removeMember, addCategory, setCategoryArchived, leave } = useSession();
   const [email, setEmail] = useState('');
@@ -32,7 +34,7 @@ export default function Settings() {
 
   return (
     <Screen title="Settings">
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space + spacing.xxl }]} keyboardShouldPersistTaps="handled">
       <View style={styles.family}>
         <Text style={styles.label}>Family</Text>
         <Text style={styles.title}>{family.name}</Text>

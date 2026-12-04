@@ -7,6 +7,7 @@ import type { Expense } from '../../src/domain/types';
 import { ExpenseRow } from '../../src/ui/ExpenseRow';
 import { fontSize, radius, spacing } from '../../src/ui/look/metrics';
 import { shadow } from '../../src/ui/look/tokens';
+import { useTabBarSpace } from '../../src/ui/FloatingTabBar';
 import { Screen } from '../../src/ui/Screen';
 import { useSession } from '../../src/ui/SessionProvider';
 import { Text } from '../../src/ui/Text';
@@ -17,6 +18,7 @@ import { lastDeleted } from '../../src/ui/undo';
 export default function Expenses() {
   const styles = useStyles();
   const { colors, action } = useTheme();
+  const space = useTabBarSpace();
   const { expenses, error, dismissError, restore } = useSession();
   const [, redraw] = useState(0);
   const visible = expenses.filter((e) => e.deletedAt === null);
@@ -33,7 +35,7 @@ export default function Expenses() {
       <FlatList
         data={visible}
         keyExtractor={(e) => `${e.visibility}/${e.id}`}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: space + 100 }]}
         ListEmptyComponent={<Text style={styles.empty}>No expenses yet. Tap + to add one.</Text>}
         renderItem={({ item }) => (
           <ExpenseRow expense={item} onPress={() => router.push({ pathname: '/expense/[id]', params: { id: item.id } })} />
@@ -43,7 +45,7 @@ export default function Expenses() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Expense deleted. Undo"
-          style={styles.undo}
+          style={[styles.undo, { bottom: space + 28 }]}
           onPress={() => { restore(undoable); lastDeleted.id = null; redraw((n) => n + 1); }}
         >
           <Ionicons name="arrow-undo-outline" size={18} color={colors.primary} />
@@ -53,7 +55,7 @@ export default function Expenses() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Add expense"
-        style={({ pressed }) => [styles.add, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.add, { bottom: space + 20 }, pressed && styles.pressed]}
         onPress={() => router.push({ pathname: '/expense/[id]', params: { id: 'new' } })}
       >
         <LinearGradient colors={action} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.addFill}>

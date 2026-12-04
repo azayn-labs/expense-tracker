@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { BottomTabBar, type BottomTabItem } from '../../src/ui/BottomTabBar';
+import { FloatingTabBar, TabBarSpaceProvider } from '../../src/ui/FloatingTabBar';
 import { useTheme } from '../../src/ui/ThemeProvider';
 
 type TabKey = 'index' | 'report' | 'settings';
@@ -14,9 +15,11 @@ const ITEMS: readonly BottomTabItem<TabKey>[] = [
 export default function TabsLayout() {
   const { colors } = useTheme();
   return (
+    <TabBarSpaceProvider>
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
       tabBar={({ state, navigateToTab }) => (
+        <FloatingTabBar>
         <BottomTabBar
           items={ITEMS}
           active={state.routes[state.index].name as TabKey}
@@ -25,11 +28,13 @@ export default function TabsLayout() {
             if (route) navigateToTab(route.key);
           }}
         />
+        </FloatingTabBar>
       )}
     >
       <Tabs.Screen name="index" options={{ title: 'Expenses' }} />
       <Tabs.Screen name="report" options={{ title: 'Report' }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
+    </TabBarSpaceProvider>
   );
 }

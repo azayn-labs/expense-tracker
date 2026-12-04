@@ -8,6 +8,7 @@ import { monthlyReport, type Line } from '../../src/domain/report';
 import { categoryIcon, type IconName } from '../../src/ui/categoryIcons';
 import { Chip, panelStyle } from '../../src/ui/controls';
 import { fontSize, radius, spacing } from '../../src/ui/look/metrics';
+import { useTabBarSpace } from '../../src/ui/FloatingTabBar';
 import { Screen } from '../../src/ui/Screen';
 import { useSession } from '../../src/ui/SessionProvider';
 import { Text } from '../../src/ui/Text';
@@ -22,6 +23,7 @@ const change = (now: number, before: number) =>
 
 export default function Report() {
   const styles = useStyles();
+  const space = useTabBarSpace();
   const { colors, progress } = useTheme();
   const { uid, expenses, categories, members } = useSession();
   const current = monthKey(todayLocal(new Date()));
@@ -60,7 +62,7 @@ export default function Report() {
 
   return (
     <Screen title="Report">
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space + spacing.xxl }]}>
         <View style={styles.between}>
           <Chip icon="chevron-back" accessibilityLabel="Previous month" selected={false} onPress={() => setMonth(previousMonth(month))} />
           <Text style={styles.month}>{monthName(month)}</Text>
