@@ -6,6 +6,10 @@ export interface Palette {
   navy: string;
   onNavy: string;
   onNavyMuted: string;
+  /** Text fields on the navy pages (sign-in, onboarding), the same in both themes. */
+  navyField: string;
+  navyFieldText: string;
+  navyFieldMuted: string;
   /** Primary buttons and selected chips. */
   violet: string;
   onPrimary: string;
@@ -25,6 +29,9 @@ export const light: Palette = {
   navy: '#07033A',
   onNavy: '#FFFFFF',
   onNavyMuted: '#C9C6E8',
+  navyField: '#FFFFFF',
+  navyFieldText: '#14122B',
+  navyFieldMuted: '#6B6885',
   violet: '#4B22E8',
   onPrimary: '#FFFFFF',
   accent: '#4B22E8',
@@ -42,6 +49,9 @@ export const dark: Palette = {
   navy: '#07033A',
   onNavy: '#FFFFFF',
   onNavyMuted: '#C9C6E8',
+  navyField: '#FFFFFF',
+  navyFieldText: '#14122B',
+  navyFieldMuted: '#6B6885',
   violet: '#4B22E8',
   onPrimary: '#FFFFFF',
   accent: '#A99BFF',

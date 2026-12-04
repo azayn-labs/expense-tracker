@@ -53,7 +53,7 @@ interface OnboardingProps {
 
 export function Onboarding({ user, error, onCreate, onAccept, onSignOut }: OnboardingProps) {
   const styles = useStyles();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const [name, setName] = useState('');
   const [invite, setInvite] = useState<string | null>(null);
   const [message, setMessage] = useState('Looking for an invite…');
@@ -77,7 +77,7 @@ export function Onboarding({ user, error, onCreate, onAccept, onSignOut }: Onboa
         <Button label="Check again" icon="refresh-outline" onPress={look} />
       )}
       <Text style={styles.text}>Or start a new family:</Text>
-      <TextInput accessibilityLabel="Family name" placeholder="Family name" placeholderTextColor={colors.muted} value={name} onChangeText={setName} maxLength={100} keyboardAppearance={scheme} style={styles.input} />
+      <TextInput accessibilityLabel="Family name" placeholder="Family name" placeholderTextColor={colors.navyFieldMuted} value={name} onChangeText={setName} maxLength={100} keyboardAppearance="light" style={styles.input} />
       <Button label="Create family" icon="home-outline" disabled={!name.trim()} onPress={() => onCreate(name.trim())} />
       <Text style={styles.small}>{PRIVACY}</Text>
       <Button label="Sign out" icon="log-out-outline" onPress={onSignOut} />
@@ -92,5 +92,5 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   text: { color: colors.onNavy, textAlign: 'center', fontSize: 15 },
   small: { color: colors.onNavyMuted, textAlign: 'center', fontSize: 13 },
   error: { backgroundColor: colors.warnBackground, color: colors.warnText, padding: 12, borderRadius: 8 },
-  input: { backgroundColor: colors.card, borderRadius: 10, padding: 14, color: colors.text },
+  input: { backgroundColor: colors.navyField, borderRadius: 10, padding: 14, color: colors.navyFieldText },
 }));
