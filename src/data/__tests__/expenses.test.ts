@@ -1,0 +1,41 @@
+import { expenseActions } from '../expenses';
+import type { ExpenseInput, Write } from '../../domain/documents';
+import type { Expense } from '../../domain/types';
+
+const commit = jest.fn<void, [Write[]]>();
+const actions = expenseActions({ uid: 'me', familyId: 'f1', commit, newId: () => 'n1', now: () => 500 });
+const input: ExpenseInput = { amountCents: 100, date: '2027-02-01', categoryId: 'food', note: '', paidBy: 'ana', visibility: 'shared' };
+const existing: Expense = {
+  id: 'e1', visibility: 'shared', pending: false, amountCents: 100, date: '2027-02-01', categoryId: 'food',
+  note: '', paidBy: 'ana', createdBy: 'me', createdAt: 1, updatedAt: 1, deletedAt: null,
+};
+beforeEach(() => commit.mockClear());
+
+test('adds shared and private expenses to their own places', () => {
+  expect(actions.add(input)).toBeUndefined();
+  expect(commit.mock.calls[0][0][0]).toMatchObject({ op: 'set', path: 'families/f1/expenses/n1', data: { paidBy: 'ana' } });
+  actions.add({ ...input, visibility: 'private' });
+  expect(commit.mock.calls[1][0][0]).toMatchObject({ path: 'users/me/privateExpenses/n1', data: { paidBy: 'me' } });
+});
+
+test('an edit sends only editable fields, never deletedAt', () => {
+  actions.edit(existing, { ...input, amountCents: 900 });
+  expect(commit).toHaveBeenCalledWith([{
+    op: 'update', path: 'families/f1/expenses/e1',
+    data: { amountCents: 900, date: '2027-02-01', categoryId: 'food', note: '', paidBy: 'ana', updatedAt: 500 },
+  }]);
+});
+
+test('changing visibility moves the record with the new values', () => {
+  actions.edit(existing, { ...input, amountCents: 900, visibility: 'private' });
+  const [set, del] = commit.mock.calls[0][0];
+  expect(set).toMatchObject({ op: 'set', path: 'users/me/privateExpenses/e1', data: { amountCents: 900, paidBy: 'me', createdAt: 1 } });
+  expect(del).toEqual({ op: 'delete', path: 'families/f1/expenses/e1' });
+});
+
+test('delete and restore set deletedAt', () => {
+  actions.remove(existing);
+  actions.restore({ ...existing, visibility: 'private' });
+  expect(commit.mock.calls[0][0][0]).toMatchObject({ path: 'families/f1/expenses/e1', data: { deletedAt: 500 } });
+  expect(commit.mock.calls[1][0][0]).toMatchObject({ path: 'users/me/privateExpenses/e1', data: { deletedAt: null } });
+});
