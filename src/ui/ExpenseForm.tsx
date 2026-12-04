@@ -55,6 +55,7 @@ export function ExpenseForm({ space, initial, uid, today, lastCategoryId, member
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {readOnly && <Text style={styles.notice}>Only the person who added this expense can change it.</Text>}
+        {!initial && <Text style={styles.destination}>Saving to {space === 'family' ? 'Family' : 'Personal'}</Text>}
         <View style={styles.amountRow}>
           {refund && <Text style={[styles.minus, styles.negative]}>−</Text>}
           <TextInput
@@ -151,4 +152,5 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   negative: { color: c.error },
   footer: { ...column, padding: spacing.lg },
   move: { gap: spacing.sm },
+  destination: { color: c.textSecondary, fontSize: fontSize.sm, fontWeight: '600', textAlign: 'center', textTransform: 'uppercase', letterSpacing: 1.2 },
 }));

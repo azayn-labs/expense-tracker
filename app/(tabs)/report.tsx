@@ -9,6 +9,7 @@ import { categoryIcon, type IconName } from '../../src/ui/categoryIcons';
 import { Chip, panelStyle } from '../../src/ui/controls';
 import { fontSize, radius, spacing } from '../../src/ui/look/metrics';
 import { useTabBarSpace } from '../../src/ui/FloatingTabBar';
+import { change, monthName } from '../../src/ui/monthText';
 import { Screen } from '../../src/ui/Screen';
 import { SpacePanel, useSpaceReady } from '../../src/ui/SpacePanel';
 import { useSpace } from '../../src/ui/SpaceProvider';
@@ -18,10 +19,6 @@ import { column } from '../../src/ui/theme';
 import { makeStyles, useTheme } from '../../src/ui/ThemeProvider';
 
 const nextMonth = (month: string) => monthKey(addDays(`${month}-28`, 7));
-const monthName = (month: string) =>
-  `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
-const change = (now: number, before: number) =>
-  now === before ? 'same as last month' : `${formatCents(Math.abs(now - before))} ${now > before ? 'more' : 'less'} than last month`;
 
 export default function Report() {
   const styles = useStyles();

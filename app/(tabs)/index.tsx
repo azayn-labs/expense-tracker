@@ -8,7 +8,10 @@ import { ExpenseRow } from '../../src/ui/ExpenseRow';
 import { fontSize, radius, spacing } from '../../src/ui/look/metrics';
 import { shadow } from '../../src/ui/look/tokens';
 import { useTabBarSpace } from '../../src/ui/FloatingTabBar';
+import { MonthTotal } from '../../src/ui/MonthTotal';
 import { Screen } from '../../src/ui/Screen';
+import { useSpace } from '../../src/ui/SpaceProvider';
+import { todayLocal } from '../../src/domain/dates';
 import { SpacePanel, useSpaceReady } from '../../src/ui/SpacePanel';
 import { useSession } from '../../src/ui/SessionProvider';
 import { Text } from '../../src/ui/Text';
@@ -20,7 +23,8 @@ export default function Expenses() {
   const styles = useStyles();
   const { colors, action } = useTheme();
   const barSpace = useTabBarSpace();
-  const { expenses, error, dismissError, restore } = useSession();
+  const { uid, expenses, error, dismissError, restore } = useSession();
+  const { space } = useSpace();
   const ready = useSpaceReady();
   const [, redraw] = useState(0);
   const visible = expenses.filter((e) => e.deletedAt === null);
@@ -39,6 +43,7 @@ export default function Expenses() {
         data={visible}
         keyExtractor={(e) => `${e.visibility}/${e.id}`}
         contentContainerStyle={[styles.list, { paddingBottom: barSpace + 100 }]}
+        ListHeaderComponent={<MonthTotal expenses={expenses} space={space} uid={uid} today={todayLocal(new Date())} />}
         ListEmptyComponent={<Text style={styles.empty}>No expenses yet. Tap + to add one.</Text>}
         renderItem={({ item }) => (
           <ExpenseRow expense={item} onPress={() => router.push({ pathname: '/expense/[id]', params: { id: item.id } })} />

@@ -160,3 +160,13 @@ test("someone else's refund chip cannot be changed", async () => {
   expect(screen.getByRole('button', { name: 'Refund' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Refund' })).toBeSelected();
 });
+
+test('a new expense says which space it goes to', async () => {
+  await renderThemed(<ExpenseForm {...base} space="personal" onSave={jest.fn()} />);
+  expect(screen.getByText('Saving to Personal')).toBeTruthy();
+});
+
+test('editing does not claim a destination', async () => {
+  await renderThemed(<ExpenseForm {...base} initial={mine('shared')} onSave={jest.fn()} />);
+  expect(screen.queryByText(/Saving to/)).toBeNull();
+});
