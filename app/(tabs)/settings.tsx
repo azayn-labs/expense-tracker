@@ -24,7 +24,7 @@ export default function Settings() {
   const [email, setEmail] = useState('');
   const [category, setCategory] = useState('');
   const [invited, setInvited] = useState<string | null>(null);
-  const owner = family.ownerUid === uid;
+  const owner = family?.ownerUid === uid;
 
   const confirmRemove = (id: string, name: string) =>
     Alert.alert(`Remove ${name}?`, 'They lose access. Their shared expenses stay.', [
@@ -37,11 +37,11 @@ export default function Settings() {
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space + spacing.xxl }]} keyboardShouldPersistTaps="handled">
       <View style={styles.family}>
         <Text style={styles.label}>Family</Text>
-        <Text style={styles.title}>{family.name}</Text>
+        <Text style={styles.title}>{family?.name}</Text>
       </View>
       <Section title={owner ? 'Members (tap to remove)' : 'Members'}>
         {members.filter((m) => m.active).map((m) => (
-          <Chip key={m.uid} label={m.uid === family.ownerUid ? `${m.name} (owner)` : m.name} selected={false}
+          <Chip key={m.uid} label={m.uid === family?.ownerUid ? `${m.name} (owner)` : m.name} selected={false}
             disabled={!owner || m.uid === uid} onPress={() => confirmRemove(m.uid, m.name)} />
         ))}
       </Section>

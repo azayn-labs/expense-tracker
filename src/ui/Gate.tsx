@@ -58,12 +58,13 @@ export function Connecting({ error, onSignOut }: { error: string | null; onSignO
 interface OnboardingProps {
   user: User;
   error: string | null;
+  onStartPersonal: () => void;
   onCreate: (name: string) => void;
   onAccept: (writes: Write[]) => void;
   onSignOut: () => void;
 }
 
-export function Onboarding({ user, error, onCreate, onAccept, onSignOut }: OnboardingProps) {
+export function Onboarding({ user, error, onStartPersonal, onCreate, onAccept, onSignOut }: OnboardingProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const [name, setName] = useState('');
@@ -88,6 +89,7 @@ export function Onboarding({ user, error, onCreate, onAccept, onSignOut }: Onboa
       ) : (
         <Button label="Check again" icon="refresh-outline" kind="secondary" onPress={look} />
       )}
+      <Button label="Start my personal space" icon="person-outline" kind="secondary" onPress={onStartPersonal} />
       <Text style={styles.text}>Or start a new family:</Text>
       <TextInput accessibilityLabel="Family name" placeholder="Family name" placeholderTextColor={colors.textTertiary} selectionColor={colors.primary} cursorColor={colors.primary} value={name} onChangeText={setName} maxLength={100} style={styles.input} />
       <Button label="Create family" icon="home-outline" disabled={!name.trim()} onPress={() => onCreate(name.trim())} />

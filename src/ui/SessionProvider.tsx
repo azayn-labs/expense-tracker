@@ -2,33 +2,50 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 import { hasPendingWrites, signInWithGoogle, watchUser, wipe } from '../data/auth';
 import { expenseActions } from '../data/expenses';
-import { categories as categoriesPath, familyDoc, memberDoc, members as membersPath, privateExpenses, sharedExpenses, userDoc } from '../data/paths';
-import { sessionStatus, type Snap } from '../data/session';
+import {
+  categories as categoriesPath, familyDoc, memberDoc, members as membersPath, personalCategories, privateExpenses, sharedExpenses,
+  userDoc,
+} from '../data/paths';
+import { sessionStatus, shouldEnablePersonal, type FamilyState, type Snap } from '../data/session';
 import { signOut } from '../data/signOut';
 import { commit, newId, watchCollection, watchDoc, type Doc } from '../data/store';
 import {
-  addCategoryWrites, archiveCategoryWrites, createFamilyWrites, inviteWrites, removeMemberWrites,
+  acceptInviteWrites, addCategoryWrites, archiveCategoryWrites, archivePersonalCategoryWrites, createFamilyWrites,
+  enablePersonalSpaceWrites, inviteWrites, moveExpenseWrites, personalCategoryWrites, removeMemberWrites,
   type ExpenseInput, type User, type Write,
 } from '../domain/documents';
-import type { Category, Expense, Family, Member, Visibility } from '../domain/types';
+import { visibilityOf, type Category, type Expense, type Family, type Member, type Space, type Visibility } from '../domain/types';
 import { Connecting, Onboarding, SignIn } from './Gate';
+import { SpaceProvider, useSpace } from './SpaceProvider';
+import { useRef } from 'react';
 
 interface Session {
   uid: string;
-  family: Family;
+  user: User;
+  /** The family, when the person is an active member; null otherwise (see familyState). */
+  family: Family | null;
+  familyState: FamilyState;
+  personal: boolean;
+  /** The current space's expenses, newest first. */
   expenses: Expense[];
+  /** The current space's categories. */
   categories: Category[];
+  /** Family members (empty without a family); private expenses only ever name their owner. */
   members: Member[];
   error: string | null;
   dismissError: () => void;
   add: (input: ExpenseInput) => void;
   edit: (expense: Expense, input: ExpenseInput) => void;
+  move: (expense: Expense, to: Space) => void;
   remove: (expense: Expense) => void;
   restore: (expense: Expense) => void;
   invite: (email: string) => void;
   removeMember: (uid: string) => void;
   addCategory: (name: string) => void;
   setCategoryArchived: (id: string, archived: boolean) => void;
+  createFamily: (name: string) => void;
+  acceptInvite: (familyId: string) => void;
+  startPersonal: () => void;
   leave: () => void;
 }
 
@@ -47,13 +64,16 @@ function useDoc(path: string | null, fail: (e: Error) => void): Snap | undefined
   return state && state.path === path ? state.snap : undefined;
 }
 
-function useDocs(path: string, fail: (e: Error) => void): Doc[] {
-  const [docs, setDocs] = useState<Doc[]>([]);
-  useEffect(() => watchCollection(path, setDocs, fail), [path, fail]);
-  return docs;
+const NO_DOCS: Doc[] = [];
+
+/** Like useDoc: results are tagged with their path, and no path means nothing to listen to. */
+function useDocs(path: string | null, fail: (e: Error) => void): Doc[] {
+  const [state, setState] = useState<{ path: string; docs: Doc[] }>();
+  useEffect(() => (path ? watchCollection(path, (docs) => setState({ path, docs }), fail) : undefined), [path, fail]);
+  return state && state.path === path ? state.docs : NO_DOCS;
 }
 
-export const REMOVED = 'You were removed from the family. Your private expenses are kept; ask the owner for a new invite to rejoin.';
+export const REMOVED = 'You were removed from the family. Your personal space and its expenses are kept; ask the owner for a new invite to rejoin.';
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>();
@@ -68,9 +88,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const familyId: string | undefined = userSnap?.data?.familyId;
   const memberSnap = useDoc(user && familyId ? memberDoc(familyId, user.uid) : null, actions.fail);
   const state = sessionStatus(user === undefined ? undefined : (user?.uid ?? null), userSnap, memberSnap);
-  const removed = state.status === 'noFamily' && state.removed === true;
+  const removedAtWelcome = state.status === 'welcome' && state.removed === true;
   // Removal also makes the family's listeners fail with permission-denied; that raw error is replaced by this.
-  useEffect(() => { if (removed) setError(REMOVED); }, [removed]);
+  useEffect(() => { if (removedAtWelcome) setError(REMOVED); }, [removedAtWelcome]);
 
   const leave = async () => {
     try {
@@ -96,11 +116,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   if (!user || state.status === 'loading' || state.status === 'connecting') {
     return <Connecting error={error} onSignOut={user ? leave : undefined} />;
   }
-  if (state.status === 'noFamily') {
+  if (state.status === 'welcome') {
     return (
       <Onboarding
         user={user}
         error={error}
+        onStartPersonal={() => { setError(null); actions.write(enablePersonalSpaceWrites(user.uid, [], [])); }}
         onCreate={(name) => { setError(null); actions.write(createFamilyWrites(newId(), name, user)); }}
         onAccept={(writes) => { setError(null); actions.write(writes); }}
         onSignOut={leave}
@@ -108,24 +129,33 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     );
   }
   if (state.status !== 'ready') return null;
+  const familyReady = state.family.state === 'ready' ? state.family.familyId : null;
   return (
-    <FamilySession
-      key={`${user.uid}/${state.familyId}`}
-      user={user}
-      familyId={state.familyId}
-      error={error}
-      dismissError={() => setError(null)}
-      leave={leave}
-      {...actions}
-    >
-      {children}
-    </FamilySession>
+    <SpaceProvider hasFamily={familyReady !== null}>
+      <ReadySession
+        key={`${user.uid}/${familyReady ?? '-'}`}
+        user={user}
+        userSnap={userSnap}
+        familyState={state.family}
+        familyId={familyReady}
+        personal={state.personal}
+        error={error}
+        dismissError={() => setError(null)}
+        leave={leave}
+        {...actions}
+      >
+        {children}
+      </ReadySession>
+    </SpaceProvider>
   );
 }
 
-interface FamilyProps {
+interface ReadyProps {
   user: User;
-  familyId: string;
+  userSnap: Snap | undefined;
+  familyState: FamilyState;
+  familyId: string | null;
+  personal: boolean;
   error: string | null;
   dismissError: () => void;
   leave: () => void;
@@ -134,33 +164,63 @@ interface FamilyProps {
   children: React.ReactNode;
 }
 
-function FamilySession({ user, familyId, error, dismissError, leave, fail, write, children }: FamilyProps) {
-  const family = useDoc(familyDoc(familyId), fail);
-  const shared = useDocs(sharedExpenses(familyId), fail);
+function ReadySession({ user, userSnap, familyState, familyId, personal, error, dismissError, leave, fail, write, children }: ReadyProps) {
+  const { space } = useSpace();
+  // Family data only while an active member (removed members are refused); personal data while it exists. The
+  // private expenses are also read before the personal space is turned on, to copy the categories they use.
+  const family = useDoc(familyId ? familyDoc(familyId) : null, fail);
+  const shared = useDocs(familyId ? sharedExpenses(familyId) : null, fail);
+  const familyCategoryDocs = useDocs(familyId ? categoriesPath(familyId) : null, fail);
+  const memberDocs = useDocs(familyId ? membersPath(familyId) : null, fail);
   const mine = useDocs(privateExpenses(user.uid), fail);
-  const categoryDocs = useDocs(categoriesPath(familyId), fail);
-  const memberDocs = useDocs(membersPath(familyId), fail);
+  const personalCategoryDocs = useDocs(personal ? personalCategories(user.uid) : null, fail);
+
+  const toCategory = (d: Doc) => ({ ...d.data, id: d.id }) as Category;
+  const familyCategories = familyCategoryDocs.map(toCategory);
+
+  // Existing members (from before spaces) get their personal space once, with the categories their private
+  // expenses use. With a family, wait for its categories so custom ones can be copied by name.
+  const enabled = useRef(false);
+  useEffect(() => {
+    if (enabled.current || !shouldEnablePersonal(userSnap)) return;
+    if (familyId && familyCategories.length === 0) return;
+    enabled.current = true;
+    write(enablePersonalSpaceWrites(user.uid, familyCategories, mine.map((d) => d.data.categoryId as string)));
+  });
+
   const expense = useMemo(
     () => expenseActions({ uid: user.uid, familyId, commit: write, newId, now: () => Date.now() }),
     [user.uid, familyId, write],
   );
-
   const toExpense = (visibility: Visibility) => (d: Doc) => ({ ...d.data, id: d.id, visibility, pending: d.pending }) as Expense;
+  const current = space === 'family' ? shared.map(toExpense('shared')) : mine.map(toExpense('private'));
+  const need = (id: string | null): string => {
+    if (!id) throw new Error('Not in a family');
+    return id;
+  };
+
   const value: Session = {
     uid: user.uid,
-    family: { id: familyId, name: family?.data?.name ?? '', ownerUid: family?.data?.ownerUid ?? '' },
-    expenses: [...shared.map(toExpense('shared')), ...mine.map(toExpense('private'))].sort(
-      (a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt,
-    ),
-    categories: categoryDocs.map((d) => ({ ...d.data, id: d.id }) as Category),
+    user,
+    family: familyId ? { id: familyId, name: family?.data?.name ?? '', ownerUid: family?.data?.ownerUid ?? '' } : null,
+    familyState,
+    personal,
+    expenses: current.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt),
+    categories: space === 'family' ? familyCategories : personalCategoryDocs.map(toCategory),
     members: memberDocs.map((d) => ({ ...d.data, uid: d.id }) as Member),
     error,
     dismissError,
     ...expense,
-    invite: (email) => write(inviteWrites(email, familyId, user.uid)),
-    removeMember: (uid) => write(removeMemberWrites(familyId, uid)),
-    addCategory: (name) => write(addCategoryWrites(familyId, newId(), name)),
-    setCategoryArchived: (id, archived) => write(archiveCategoryWrites(familyId, id, archived)),
+    move: (e, to) => write(moveExpenseWrites(e, visibilityOf(to), familyId ?? '', user.uid, Date.now())),
+    invite: (email) => write(inviteWrites(email, need(familyId), user.uid)),
+    removeMember: (uid) => write(removeMemberWrites(need(familyId), uid)),
+    addCategory: (name) =>
+      write(space === 'family' ? addCategoryWrites(need(familyId), newId(), name) : personalCategoryWrites(user.uid, newId(), name)),
+    setCategoryArchived: (id, archived) =>
+      write(space === 'family' ? archiveCategoryWrites(need(familyId), id, archived) : archivePersonalCategoryWrites(user.uid, id, archived)),
+    createFamily: (name) => write(createFamilyWrites(newId(), name, user)),
+    acceptInvite: (fid) => write(acceptInviteWrites(fid, user)),
+    startPersonal: () => write(enablePersonalSpaceWrites(user.uid, familyCategories, mine.map((d) => d.data.categoryId as string))),
     leave,
   };
   return <Context.Provider value={value}>{children}</Context.Provider>;

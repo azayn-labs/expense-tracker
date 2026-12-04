@@ -47,3 +47,18 @@ test('a failed save does not throw', () => {
   mockFailWrites = true;
   expect(() => saveLook({ theme: 'dark', colorTheme: 'mono' })).not.toThrow();
 });
+
+test('the space choice is kept, and unknown values are dropped', () => {
+  mockDisk.set(FILE, '{"theme":"dark","colorTheme":"rose","space":"personal"}');
+  expect(loadLook()).toEqual({ theme: 'dark', colorTheme: 'rose', space: 'personal' });
+  mockDisk.set(FILE, '{"space":"office"}');
+  expect(loadLook().space).toBeUndefined();
+});
+
+test('saving one choice keeps the others in the file', () => {
+  saveLook({ theme: 'dark', colorTheme: 'rose' });
+  saveLook({ space: 'personal' });
+  expect(loadLook()).toEqual({ theme: 'dark', colorTheme: 'rose', space: 'personal' });
+  saveLook({ theme: 'light' });
+  expect(loadLook()).toEqual({ theme: 'light', colorTheme: 'rose', space: 'personal' });
+});
