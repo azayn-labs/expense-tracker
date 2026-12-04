@@ -11,3 +11,13 @@ test('no connection is said plainly', () => {
 });
 
 test('anything else is passed on', () => expect(friendlyError('Something odd')).toBe('Something odd'));
+
+import { errorToShow } from '../errors';
+
+test('after removal, the family refusing access is explained by the Family panel, not a sync banner', () => {
+  const refused = '[firestore/permission-denied] The caller does not have permission to execute the specified operation.';
+  expect(errorToShow(refused, 'removed')).toBeNull();
+  expect(errorToShow(refused, 'ready')).toBe(refused);
+  expect(errorToShow('[firestore/unavailable] offline', 'removed')).toBe('[firestore/unavailable] offline');
+  expect(errorToShow(null, 'removed')).toBeNull();
+});

@@ -15,6 +15,7 @@ import {
   type ExpenseInput, type User, type Write,
 } from '../domain/documents';
 import { visibilityOf, type Category, type Expense, type Family, type Member, type Space, type Visibility } from '../domain/types';
+import { errorToShow } from './errors';
 import { Connecting, Onboarding, SignIn } from './Gate';
 import { SpaceProvider, useSpace } from './SpaceProvider';
 import { useRef } from 'react';
@@ -216,7 +217,7 @@ function ReadySession({ user, userSnap, familyState, familyId, personal, error, 
     expenses: current.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt),
     categories: space === 'family' ? familyCategories : personalCategoryDocs.map(toCategory),
     members: memberDocs.map((d) => ({ ...d.data, uid: d.id }) as Member),
-    error,
+    error: errorToShow(error, familyState.state),
     dismissError,
     ...expense,
     move: (e, to) => {

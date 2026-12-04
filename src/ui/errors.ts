@@ -7,3 +7,12 @@ export function friendlyError(message: string): string {
   if (message.includes('network-request-failed') || message.includes('unavailable')) return 'No connection. Check the internet and try again.';
   return message;
 }
+
+/**
+ * The error a screen should show. After removal the family's listeners are refused (permission-denied); the Family
+ * space already explains the removal, so that refusal is not shown again as a sync problem on every tab.
+ */
+export function errorToShow(error: string | null, familyState: 'none' | 'connecting' | 'ready' | 'removed'): string | null {
+  if (error && familyState === 'removed' && error.includes('permission-denied')) return null;
+  return error;
+}
