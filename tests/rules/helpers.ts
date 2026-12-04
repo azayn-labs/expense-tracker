@@ -40,6 +40,7 @@ export function apply(db: Firestore, writes: Write[]): Promise<void> {
   for (const w of writes) {
     const ref = doc(db, w.path);
     if (w.op === 'set') batch.set(ref, w.data!);
+    else if (w.op === 'merge') batch.set(ref, w.data!, { merge: true });
     else if (w.op === 'update') batch.update(ref, w.data!);
     else batch.delete(ref);
   }

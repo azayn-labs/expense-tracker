@@ -18,7 +18,7 @@ const config: ExpoConfig = {
   platforms: ['android'],
   android: {
     package: 'com.azayn.expense',
-    versionCode: 2,
+    versionCode: 3,
     googleServicesFile: SERVICES,
     adaptiveIcon: {
       backgroundColor: '#07033A',

@@ -4,29 +4,32 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { addDays, monthKey, previousMonth, todayLocal } from '../../src/domain/dates';
 import { formatCents } from '../../src/domain/money';
-import { monthlyReport, type Line } from '../../src/domain/report';
+import { spaceReport, type Line } from '../../src/domain/report';
 import { categoryIcon, type IconName } from '../../src/ui/categoryIcons';
 import { Chip, panelStyle } from '../../src/ui/controls';
 import { fontSize, radius, spacing } from '../../src/ui/look/metrics';
+import { useTabBarSpace } from '../../src/ui/FloatingTabBar';
+import { change, monthName } from '../../src/ui/monthText';
 import { Screen } from '../../src/ui/Screen';
+import { SpacePanel, useSpaceReady } from '../../src/ui/SpacePanel';
+import { useSpace } from '../../src/ui/SpaceProvider';
 import { useSession } from '../../src/ui/SessionProvider';
 import { Text } from '../../src/ui/Text';
 import { column } from '../../src/ui/theme';
 import { makeStyles, useTheme } from '../../src/ui/ThemeProvider';
 
 const nextMonth = (month: string) => monthKey(addDays(`${month}-28`, 7));
-const monthName = (month: string) =>
-  `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
-const change = (now: number, before: number) =>
-  now === before ? 'same as last month' : `${formatCents(Math.abs(now - before))} ${now > before ? 'more' : 'less'} than last month`;
 
 export default function Report() {
   const styles = useStyles();
+  const barSpace = useTabBarSpace();
   const { colors, progress } = useTheme();
   const { uid, expenses, categories, members } = useSession();
   const current = monthKey(todayLocal(new Date()));
   const [month, setMonth] = useState(current);
-  const report = monthlyReport(expenses, month, uid);
+  const { space } = useSpace();
+  const ready = useSpaceReady();
+  const report = spaceReport(expenses, month, space, uid);
 
   const lines = (title: string, list: Line[], name: (id: string) => string, icon?: (id: string) => IconName) => {
     const top = Math.max(1, ...list.map((l) => l.totalCents));
@@ -59,29 +62,23 @@ export default function Report() {
   };
 
   return (
-    <Screen title="Report">
-      <ScrollView contentContainerStyle={styles.content}>
+    <Screen title="Report" spaces>
+      {!ready ? <SpacePanel /> : (
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: barSpace + spacing.xxl }]}>
         <View style={styles.between}>
           <Chip icon="chevron-back" accessibilityLabel="Previous month" selected={false} onPress={() => setMonth(previousMonth(month))} />
           <Text style={styles.month}>{monthName(month)}</Text>
           <Chip icon="chevron-forward" accessibilityLabel="Next month" selected={false} disabled={month >= current} onPress={() => setMonth(nextMonth(month))} />
         </View>
         <View style={styles.card}>
-          <Text style={styles.label}>Shared spending</Text>
-          <Text style={styles.total}>{formatCents(report.sharedCents)}</Text>
-          <Text style={styles.detail}>{change(report.sharedCents, report.previousSharedCents)}</Text>
+          <Text style={styles.label}>{space === 'family' ? 'Family spending' : 'My personal spending · only you see this'}</Text>
+          <Text style={styles.total}>{formatCents(report.totalCents)}</Text>
+          <Text style={styles.detail}>{change(report.totalCents, report.previousCents)}</Text>
         </View>
         {lines('By category', report.byCategory, (id) => categories.find((c) => c.id === id)?.name ?? id, categoryIcon)}
-        {lines('Paid by', report.byPayer, (id) => members.find((m) => m.uid === id)?.name ?? 'Former member')}
-        <View style={styles.card}>
-          <View style={styles.name}>
-            <Ionicons name="lock-closed-outline" size={13} color={colors.textTertiary} />
-            <Text style={styles.label}>My private spending · only you see this</Text>
-          </View>
-          <Text style={styles.subtotal}>{formatCents(report.privateCents)}</Text>
-          <Text style={styles.detail}>{change(report.privateCents, report.previousPrivateCents)}</Text>
-        </View>
+        {space === 'family' && lines('Paid by', report.byPayer, (id) => members.find((m) => m.uid === id)?.name ?? 'Former member')}
       </ScrollView>
+      )}
     </Screen>
   );
 }

@@ -1,4 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react';
+import { tracking } from './look/metrics';
 import { Appearance, useColorScheme } from 'react-native';
 import { resolveColorTheme, type ColorThemeId } from './look/colorThemes';
 import type { Aurora, Gradient } from './look/themeGenerator';
@@ -31,7 +32,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Theme>(() => {
     const variant = resolveColorTheme(look.colorTheme)[scheme];
-    const update = (next: StoredLook) => { setLook(next); saveLook(next); };
+    // Save only the changed choice: the file also holds the space, which this provider's copy may have outdated.
+    const update = (patch: Partial<StoredLook>) => { setLook({ ...look, ...patch }); saveLook(patch); };
     return {
       colors: variant.colors,
       action: variant.action,
@@ -39,9 +41,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       aurora: variant.aurora,
       scheme,
       preference: look.theme,
-      setPreference: (theme) => update({ ...look, theme }),
+      setPreference: (theme) => update({ theme }),
       colorThemeId: look.colorTheme,
-      setColorTheme: (colorTheme) => update({ ...look, colorTheme }),
+      setColorTheme: (colorTheme) => update({ colorTheme }),
     };
   }, [scheme, look]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
@@ -62,4 +64,15 @@ export function makeStyles<T>(factory: (c: Palette) => T): () => T {
     if (!styles) { styles = factory(colors); cache.set(colors, styles); }
     return styles;
   };
+}
+
+/** Azayn Health's style hook, for code copied from it: `createStyles` must be a stable module-level function. */
+export function useStyles<T>(createStyles: (c: Palette) => T): T {
+  const { colors } = useTheme();
+  return useMemo(() => createStyles(colors), [createStyles, colors]);
+}
+
+/** Azayn Health's letter-spacing hook. Azayn is English only, so the Latin values always apply. */
+export function useTracking(): typeof tracking {
+  return tracking;
 }

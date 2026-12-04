@@ -20,6 +20,7 @@ export async function commit(writes: Write[]): Promise<void> {
   for (const w of writes) {
     const ref = doc(db, w.path);
     if (w.op === 'set') batch.set(ref, w.data as Record<string, unknown>);
+    else if (w.op === 'merge') batch.set(ref, w.data as Record<string, unknown>, { merge: true });
     else if (w.op === 'update') batch.update(ref, w.data as Record<string, never>);
     else batch.delete(ref);
   }
@@ -30,12 +31,15 @@ export function newId(): string {
   return doc(collection(getFirestore(), 'ids')).id;
 }
 
-export function watchCollection(path: string, next: (docs: Doc[]) => void, fail: (e: Error) => void) {
+export function watchCollection(path: string, next: (docs: Doc[], fromCache: boolean) => void, fail: (e: Error) => void) {
   return onSnapshot(
     collection(getFirestore(), path),
     { includeMetadataChanges: true },
     (snapshot: any) =>
-      next(snapshot.docs.map((d: any) => ({ id: d.id, data: d.data(), pending: d.metadata.hasPendingWrites }))),
+      next(
+        snapshot.docs.map((d: any) => ({ id: d.id, data: d.data(), pending: d.metadata.hasPendingWrites })),
+        snapshot.metadata.fromCache,
+      ),
     fail,
   );
 }

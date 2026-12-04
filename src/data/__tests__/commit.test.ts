@@ -13,3 +13,13 @@ test('a bad path becomes a failed promise, never a throw that crashes the press 
   expect(() => { result = commit([{ op: 'set', path: 'invites/ana/x@gmail.com', data: {} }]); }).not.toThrow();
   await expect(result).rejects.toThrow('Invalid document path');
 });
+
+test('a merge write is a set with merge, so other fields of the document stay', async () => {
+  const set = jest.fn();
+  const firestore = jest.requireMock('@react-native-firebase/firestore');
+  const original = firestore.writeBatch;
+  firestore.writeBatch = () => ({ set, update: jest.fn(), delete: jest.fn(), commit: async () => undefined });
+  await commit([{ op: 'merge', path: 'users/u', data: { personalSpace: true } }]);
+  expect(set).toHaveBeenCalledWith({ path: 'users/u' }, { personalSpace: true }, { merge: true });
+  firestore.writeBatch = original;
+});

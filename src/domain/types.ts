@@ -1,5 +1,10 @@
 export type Visibility = 'shared' | 'private';
 
+/** What the person sees: the family space is stored as `shared`, the personal space as `private`. */
+export type Space = 'family' | 'personal';
+export const spaceOf = (v: Visibility): Space => (v === 'shared' ? 'family' : 'personal');
+export const visibilityOf = (s: Space): Visibility => (s === 'family' ? 'shared' : 'private');
+
 export interface ExpenseData {
   amountCents: number;
   date: string;
